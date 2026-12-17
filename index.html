@@ -230,28 +230,31 @@ img { display: block; max-width: 100%; }
 }
 
 /* Header per Cerca/Libreria/Profilo (con vetro) */
+/* Large title in stile iOS/Aidoku (titolo grande statico, niente
+   animazione di riduzione allo scroll — vedi nota in CLAUDE.md). */
 .app-header {
   position: sticky;
   top: 0;
   z-index: 10;
-  height: calc(var(--header-h) + var(--safe-t));
-  padding: var(--safe-t) var(--s-4) 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: var(--s-3);
-  padding-bottom: var(--s-2);
+  padding: calc(var(--safe-t) + var(--s-2)) var(--s-4) var(--s-3);
   background: var(--glass-header);
   backdrop-filter: blur(30px) saturate(180%);
   -webkit-backdrop-filter: blur(30px) saturate(180%);
   border-bottom: 0.5px solid var(--glass-hairline);
 }
+.app-header .header-top-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-3);
+}
 .app-header h1 {
   font-family: var(--font-body);
-  font-size: var(--fs-large);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-size: 34px;
+  font-weight: 700;
+  letter-spacing: -0.02em;
 }
+.app-header .header-actions { display: flex; align-items: center; gap: var(--s-2); }
 .app-header .icon-btn { color: var(--text); }
 
 /* Padding bottom universale per non finire sotto la nav */
@@ -264,12 +267,23 @@ img { display: block; max-width: 100%; }
    BOTTOM NAVIGATION (vetro disciplinato)
    ════════════════════════════════════════════════════════════════ */
 
+/* La scheda Cerca è un tondo staccato a destra, non una scheda uguale
+   alle altre: replica il pattern reale di Aidoku su iOS 26+
+   (UISearchTab in TabBarController.swift, placement separato dalle
+   altre 4 tab fisse). */
 .bottom-nav {
   position: fixed;
   bottom: calc(var(--safe-b) + 8px);
   left: 12px;
   right: 12px;
   height: var(--nav-h);
+  display: flex;
+  align-items: stretch;
+  gap: 10px;
+  z-index: 100;
+}
+.nav-pill {
+  flex: 1;
   display: flex;
   align-items: center;
   justify-content: space-around;
@@ -282,8 +296,28 @@ img { display: block; max-width: 100%; }
     0 1px 0 var(--glass-highlight) inset,
     0 12px 32px oklch(0% 0 0 / 0.5),
     0 2px 8px oklch(0% 0 0 / 0.3);
-  z-index: 100;
 }
+.nav-search-btn {
+  width: var(--nav-h);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  color: var(--text-3);
+  background: var(--glass-nav);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 0.5px solid var(--glass-hairline);
+  border-radius: var(--r-full);
+  box-shadow:
+    0 1px 0 var(--glass-highlight) inset,
+    0 12px 32px oklch(0% 0 0 / 0.5),
+    0 2px 8px oklch(0% 0 0 / 0.3);
+  transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.nav-search-btn:active { transform: scale(0.93); }
+.nav-search-btn.active { color: var(--text); }
+.nav-search-btn svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.nav-search-btn.active svg { stroke-width: 2; }
 
 .nav-item {
   flex: 1;
@@ -710,23 +744,23 @@ img { display: block; max-width: 100%; }
    CERCA
    ════════════════════════════════════════════════════════════════ */
 
+/* Pill grigio pieno, senza bordo — come "Find in Library" in Aidoku,
+   non un input con bordo in stile web. */
 .search-bar {
   position: relative;
   margin: var(--s-3) 0 var(--s-4);
 }
 .search-bar input {
   width: 100%;
-  padding: 12px 14px 12px 42px;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border-2);
+  padding: 10px 14px 10px 38px;
+  background: var(--surface-2);
+  border: none;
   border-radius: var(--r-2);
   color: var(--text);
   font-size: var(--fs-body);
   outline: none;
-  transition: border-color var(--dur-fast) var(--ease-out);
 }
 .search-bar input::placeholder { color: var(--text-3); }
-.search-bar input:focus { border-color: var(--border-3); }
 .search-bar .search-icon {
   position: absolute;
   left: 14px; top: 50%;
@@ -769,33 +803,34 @@ img { display: block; max-width: 100%; }
    LIBRERIA
    ════════════════════════════════════════════════════════════════ */
 
-.segmented {
-  display: flex;
-  background: var(--surface-1);
-  border-radius: var(--r-1);
-  padding: 3px;
-  margin: var(--s-4) 0 var(--s-4);
+/* Selettore categoria: bottone a tendina (replica di
+   LibraryCategorySelectionHeader.swift: nome categoria + chevron-down,
+   apre un menu — non una fila di pillole). */
+.lib-category-row {
+  margin-top: var(--s-2);
 }
-.segmented button {
-  flex: 1;
-  padding: 8px 4px;
-  font-size: var(--fs-caption);
-  font-weight: 500;
-  letter-spacing: -0.005em;
-  color: var(--text-2);
-  border-radius: 6px;
-  transition: all var(--dur-fast) var(--ease-out);
-}
-.segmented button.sel {
-  background: var(--surface-3);
+.lib-category-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   color: var(--text);
-  box-shadow: 0 1px 0 var(--glass-highlight) inset, 0 1px 2px oklch(0% 0 0 / 0.2);
+  font-size: var(--fs-body);
+  font-weight: 500;
 }
+.lib-category-btn svg {
+  width: 13px; height: 13px;
+  stroke: currentColor; fill: none; stroke-width: 2;
+}
+.lib-category-btn:active { opacity: 0.6; }
 
+/* Griglia libreria: stessa logica di MangaGridCell in Aidoku
+   (App/Common/Manga/UIKit/MangaGridCell.swift) — 2 colonne su iPhone
+   (floor(width/180) con idealWidth 180pt), gutter 12px, card con
+   titolo in overlay bianco su gradiente nero in basso, non sotto. */
 .lib-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s-3);
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
 }
 .lib-item {
   position: relative;
@@ -803,29 +838,58 @@ img { display: block; max-width: 100%; }
   transition: transform var(--dur-fast) var(--ease-out);
 }
 .lib-item:active { transform: scale(0.96); }
-.lib-item .lib-cover {
+.lib-item .lib-cover-wrap {
+  position: relative;
   width: 100%;
-  aspect-ratio: 3/4;
-  border-radius: var(--r-2);
+  aspect-ratio: 2/3;
+  border-radius: 5px;
+  overflow: hidden;
   background: var(--surface-2);
+  border: 1px solid var(--border-1);
+}
+.lib-item .lib-cover {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  border: 0.5px solid var(--border-1);
+}
+.lib-item .lib-gradient {
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, transparent 60%, rgba(0,0,0,0.7) 100%);
+  pointer-events: none;
+}
+.lib-item .lib-title {
+  position: absolute;
+  left: 8px; right: 8px; bottom: 8px;
+  color: #fff;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
 }
 .lib-item .lib-badge {
   position: absolute;
-  top: 6px; right: 6px;
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.1em;
-  padding: 3px 6px;
-  background: var(--accent);
-  color: var(--accent-text-on);
-  border-radius: 4px;
+  top: 5px; left: 5px;
+  height: 20px;
+  min-width: 20px;
+  padding: 0 5px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 13px;
   font-weight: 500;
+  background: var(--accent);
+  color: #fff;
+  border-radius: 5px;
 }
 .lib-item .lib-state-dot {
   position: absolute;
-  top: 6px; left: 6px;
+  top: 6px; right: 6px;
   width: 8px; height: 8px;
   border-radius: 50%;
   background: var(--text-3);
@@ -836,16 +900,6 @@ img { display: block; max-width: 100%; }
 .lib-item .lib-state-dot.paused { background: var(--warning); }
 .lib-item .lib-state-dot.dropped { background: var(--text-3); }
 .lib-item .lib-state-dot.planned { background: oklch(60% 0.15 250); }
-.lib-item .lib-title {
-  margin-top: var(--s-2);
-  font-size: var(--fs-caption);
-  font-weight: 500;
-  line-height: 1.25;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
 
 /* Stats tab */
 .stats-grid {
@@ -1496,15 +1550,28 @@ img { display: block; max-width: 100%; }
        ════════════════════════════════════════════════════════════ -->
   <section class="screen" id="screen-library">
     <header class="app-header">
-      <h1>Libreria</h1>
+      <div class="header-top-row">
+        <h1>Libreria</h1>
+        <div class="header-actions">
+          <button class="icon-btn" id="lib-notif-btn" aria-label="Aggiornamenti">
+            <svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9" stroke-linecap="round" stroke-linejoin="round"/><path d="M13.73 21a2 2 0 0 1-3.46 0" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          </button>
+          <button class="icon-btn" id="lib-more-btn" aria-label="Altro">
+            <svg viewBox="0 0 24 24"><circle cx="5" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="19" cy="12" r="1.5"/></svg>
+          </button>
+        </div>
+      </div>
     </header>
     <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
-      <div class="segmented" id="lib-segmented">
-        <button data-tab="all" class="sel">Tutti</button>
-        <button data-tab="reading">In lettura</button>
-        <button data-tab="completed">Completati</button>
-        <button data-tab="planned">Da leggere</button>
-        <button data-tab="paused">In pausa</button>
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+        <input type="search" id="lib-search-input" placeholder="Trova in libreria" autocomplete="off">
+      </div>
+      <div class="lib-category-row">
+        <button class="lib-category-btn" id="lib-category-btn">
+          <span id="lib-category-label">Tutti</span>
+          <svg viewBox="0 0 24 24"><path d="m6 9 6 6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
       </div>
       <div id="lib-content"></div>
     </div>
@@ -1517,7 +1584,9 @@ img { display: block; max-width: 100%; }
        ════════════════════════════════════════════════════════════ -->
   <section class="screen" id="screen-search">
     <header class="app-header">
-      <h1>Cerca</h1>
+      <div class="header-top-row">
+        <h1>Cerca</h1>
+      </div>
     </header>
     <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
       <div class="search-bar">
@@ -1543,7 +1612,9 @@ img { display: block; max-width: 100%; }
        ════════════════════════════════════════════════════════════ -->
   <section class="screen" id="screen-history">
     <header class="app-header">
-      <h1>Cronologia</h1>
+      <div class="header-top-row">
+        <h1>Cronologia</h1>
+      </div>
     </header>
     <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
       <div id="history-list"></div>
@@ -1555,7 +1626,9 @@ img { display: block; max-width: 100%; }
        ════════════════════════════════════════════════════════════ -->
   <section class="screen" id="screen-settings">
     <header class="app-header">
-      <h1>Impostazioni</h1>
+      <div class="header-top-row">
+        <h1>Impostazioni</h1>
+      </div>
     </header>
     <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
       <div class="list-section-title">Lettore</div>
@@ -1668,24 +1741,28 @@ img { display: block; max-width: 100%; }
   <!-- ════════════════════════════════════════════════════════════
        BOTTOM NAV
        ════════════════════════════════════════════════════════════ -->
-  <!-- 4 schede come in Aidoku (Library/Browse+Search unificate/History/
-       Settings — vedi App/Root/TabBarController.swift nel sorgente) -->
+  <!-- Library/History/Settings nella pillola, Cerca come tondo staccato
+       a destra (replica del pattern UISearchTab separato, vedi
+       App/Root/TabBarController.swift nel sorgente; Browse non esiste
+       qui perché con una sola fonte installata non avrebbe contenuto
+       di discovery, vedi CLAUDE.md). -->
   <nav class="bottom-nav" id="bottom-nav" style="display:none">
-    <button class="nav-item active" data-screen="library">
-      <div class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 4h5v16H4zM10 4h4v16h-4zM15 6l4-1 3 14-4 1z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="nav-label">Libreria</div>
-    </button>
-    <button class="nav-item" data-screen="search">
-      <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg></div>
-      <div class="nav-label">Cerca</div>
-    </button>
-    <button class="nav-item" data-screen="history">
-      <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="nav-label">Cronologia</div>
-    </button>
-    <button class="nav-item" data-screen="settings">
-      <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
-      <div class="nav-label">Impostazioni</div>
+    <div class="nav-pill">
+      <button class="nav-item active" data-screen="library">
+        <div class="nav-icon"><svg viewBox="0 0 24 24" fill="currentColor" stroke="none"><rect x="3" y="4" width="5" height="16" rx="1"/><rect x="9.5" y="4" width="5" height="16" rx="1"/><rect x="16" y="4" width="5" height="16" rx="1"/></svg></div>
+        <div class="nav-label">Libreria</div>
+      </button>
+      <button class="nav-item" data-screen="history">
+        <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="nav-label">Cronologia</div>
+      </button>
+      <button class="nav-item" data-screen="settings">
+        <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+        <div class="nav-label">Impostazioni</div>
+      </button>
+    </div>
+    <button class="nav-search-btn" data-screen="search" aria-label="Cerca">
+      <svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
     </button>
   </nav>
 
@@ -1837,12 +1914,14 @@ function authorName(manga) {
 
 // Placeholder neutro in stile iOS (surface-2/secondaryLabel), non più la
 // vecchia palette vermiglio della PWA.
-function placeholderDataURI(title) {
-  const t = (title || '?').slice(0, 20);
+// Come MangaPlaceholder.imageset in Aidoku: un'icona generica identica
+// per ogni titolo, senza testo (il titolo è già mostrato in overlay
+// sulla card — scriverlo anche nel placeholder lo duplicava).
+function placeholderDataURI() {
   const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
   const fill = dark ? '#2C2C2E' : '#E5E5EA';
-  const textFill = dark ? 'rgba(235,235,245,0.6)' : 'rgba(60,60,67,0.6)';
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${fill}"/><text x="150" y="200" font-family="-apple-system, sans-serif" font-size="14" fill="${textFill}" text-anchor="middle">${escapeHTML(t)}</text></svg>`;
+  const iconFill = dark ? 'rgba(235,235,245,0.35)' : 'rgba(60,60,67,0.35)';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${fill}"/><path d="M110 140h80a10 10 0 0 1 10 10v130l-50-24-50 24V150a10 10 0 0 1 10-10z" fill="${iconFill}"/></svg>`;
   return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
 }
 
@@ -1896,13 +1975,13 @@ function showScreen(id) {
   $('#bottom-nav').style.display = navVisible ? 'flex' : 'none';
 
   // Update nav active
-  $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.screen === id));
+  $$('.nav-item, .nav-search-btn').forEach(b => b.classList.toggle('active', b.dataset.screen === id));
 
   window.scrollTo(0, 0);
 }
 
 function bindNav() {
-  $$('.nav-item').forEach(b => {
+  $$('.nav-item, .nav-search-btn').forEach(b => {
     b.addEventListener('click', () => {
       const target = b.dataset.screen;
       haptic(6);
@@ -2032,9 +2111,21 @@ async function loadSearchDefault() {
 // di cartelle configurabili — qui semplificato a quelle 5 fisse, che sono
 // già le categorie reali con cui i 31 titoli sono stati importati).
 let libTab = 'all';
+let libSearchQuery = '';
+
+const LIB_CATEGORIES = [
+  { key: 'all', label: 'Tutti' },
+  { key: 'reading', label: 'In lettura' },
+  { key: 'completed', label: 'Completati' },
+  { key: 'planned', label: 'Da leggere' },
+  { key: 'paused', label: 'In pausa' }
+];
 
 function renderLibrary() {
-  $$('#lib-segmented button').forEach(b => b.classList.toggle('sel', b.dataset.tab === libTab));
+  const current = LIB_CATEGORIES.find(x => x.key === libTab);
+  const labelEl = $('#lib-category-label');
+  if (labelEl) labelEl.textContent = current ? current.label : 'Tutti';
+
   const c = $('#lib-content');
   c.innerHTML = '';
 
@@ -2043,11 +2134,13 @@ function renderLibrary() {
 
   let items = ids.map(id => ({ id, ...lib[id] }));
   if (libTab !== 'all') items = items.filter(x => x.state === libTab);
+  const q = libSearchQuery.trim().toLowerCase();
+  if (q) items = items.filter(x => (x.title || '').toLowerCase().includes(q));
 
   if (!items.length) {
     c.appendChild($el('div', { class: 'empty' }, [
-      $el('div', { class: 'empty-title' }, 'Vuota'),
-      $el('div', { class: 'empty-text' }, 'I manga che salvi da Cerca appariranno qui.')
+      $el('div', { class: 'empty-title' }, q ? 'Nessun risultato' : 'Vuota'),
+      $el('div', { class: 'empty-text' }, q ? 'Nessun titolo in libreria corrisponde alla ricerca.' : 'I manga che salvi da Cerca appariranno qui.')
     ]));
     return;
   }
@@ -2058,21 +2151,65 @@ function renderLibrary() {
     const url = item.cover || placeholderDataURI(item.title);
     const img = $el('img', { class: 'lib-cover', src: url, alt: item.title, loading: 'lazy' });
     img.onerror = () => img.src = placeholderDataURI(item.title);
-    card.appendChild(img);
+    const coverWrap = $el('div', { class: 'lib-cover-wrap' });
+    coverWrap.appendChild(img);
+    coverWrap.appendChild($el('div', { class: 'lib-gradient' }));
+    coverWrap.appendChild($el('div', { class: 'lib-title' }, item.title || '—'));
+    card.appendChild(coverWrap);
     card.appendChild($el('div', { class: 'lib-state-dot ' + item.state }));
-    card.appendChild($el('div', { class: 'lib-title' }, item.title || '—'));
     grid.appendChild(card);
   });
   c.appendChild(grid);
 }
 
+function openCategorySheet() {
+  const wrap = $el('div', { class: 'list-section' });
+  LIB_CATEGORIES.forEach(cat => {
+    const row = $el('div', {
+      class: 'sheet-row',
+      onclick: () => {
+        libTab = cat.key;
+        haptic(4);
+        renderLibrary();
+        closeSheet();
+      }
+    }, [
+      $el('div', { class: 'row-label' }, cat.label)
+    ]);
+    if (cat.key === libTab) {
+      row.insertAdjacentHTML('beforeend',
+        '<svg class="row-icon" viewBox="0 0 24 24" stroke="var(--accent)"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/></svg>');
+    }
+    wrap.appendChild(row);
+  });
+  openSheet(wrap);
+}
+
 function bindLibrarySegmented() {
-  $$('#lib-segmented button').forEach(b => {
-    b.addEventListener('click', () => {
-      libTab = b.dataset.tab;
-      haptic(4);
+  const btn = $('#lib-category-btn');
+  if (btn) btn.addEventListener('click', () => { haptic(4); openCategorySheet(); });
+
+  const searchInput = $('#lib-search-input');
+  if (searchInput) {
+    searchInput.addEventListener('input', () => {
+      libSearchQuery = searchInput.value;
       renderLibrary();
     });
+  }
+
+  // In Aidoku la campanella apre gli "aggiornamenti" rilevati dal refresh
+  // automatico della libreria, basato su un controllo periodico dei
+  // capitoli nuovi per fonte. MangaWorld non ha un'API per quello (vedi
+  // SOURCES.md): onesto dirlo invece di far finta che funzioni.
+  const notifBtn = $('#lib-notif-btn');
+  if (notifBtn) notifBtn.addEventListener('click', () => {
+    haptic(4);
+    toast('Aggiornamenti non disponibili: MangaWorld non ha un’API per rilevare nuovi capitoli');
+  });
+  const moreBtn = $('#lib-more-btn');
+  if (moreBtn) moreBtn.addEventListener('click', () => {
+    haptic(4);
+    toast('Nessuna opzione aggiuntiva per ora');
   });
 }
 
