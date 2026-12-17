@@ -791,13 +791,13 @@ img { display: block; max-width: 100%; }
   padding: var(--s-2) 0 var(--s-3);
 }
 
+/* Stessa MangaGridCell della libreria (2 colonne, overlay) — in Aidoku
+   i risultati di ricerca passano dallo stesso MangaCollectionViewController. */
 .search-grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: var(--s-3);
+  grid-template-columns: repeat(2, 1fr);
+  gap: 12px;
 }
-.search-grid .cover-card { width: 100%; }
-.search-grid .cover-card .cover-img { width: 100%; }
 
 /* ════════════════════════════════════════════════════════════════
    LIBRERIA
@@ -937,24 +937,10 @@ img { display: block; max-width: 100%; }
 
 /* ════════════════════════════════════════════════════════════════
    DETTAGLIO MANGA
+   (replica di MangaDetailsHeaderView.swift — niente sfondo sfocato
+   "mood lighting" della vecchia PWA: Aidoku non ce l'ha)
    ════════════════════════════════════════════════════════════════ */
 
-.detail-bg {
-  position: relative;
-  height: 320px;
-  margin-bottom: var(--s-3);
-}
-.detail-bg-img {
-  position: absolute; inset: 0;
-  width: 100%; height: 100%;
-  object-fit: cover;
-  filter: blur(28px) saturate(140%) brightness(0.6);
-  transform: scale(1.15);
-}
-.detail-bg-overlay {
-  position: absolute; inset: 0;
-  background: linear-gradient(to bottom, transparent 0%, oklch(0% 0 0 / 0.4) 60%, var(--bg) 100%);
-}
 .detail-back {
   position: absolute;
   top: calc(var(--safe-t) + 12px);
@@ -968,83 +954,114 @@ img { display: block; max-width: 100%; }
 
 .detail-content {
   position: relative;
-  padding: 0 var(--s-4) calc(var(--nav-h) + var(--safe-b) + var(--s-5));
-  margin-top: -160px;
-  z-index: 1;
+  padding: calc(var(--safe-t) + 56px) var(--s-4) calc(var(--nav-h) + var(--safe-b) + var(--s-5));
 }
+
+/* Riga cover+info a altezza fissa, contenuto ancorato in basso — come
+   l'HStack con Spacer in cima nel sorgente reale. */
 .detail-hero {
   display: flex;
-  gap: var(--s-4);
-  margin-bottom: var(--s-5);
+  gap: var(--s-3);
+  height: 176px;
+  margin-bottom: var(--s-4);
 }
 .detail-cover {
-  width: 120px;
-  aspect-ratio: 3/4;
-  border-radius: var(--r-2);
+  width: 114px;
+  height: 171px;
+  align-self: flex-end;
+  border-radius: 5px;
   object-fit: cover;
   background: var(--surface-2);
   border: 0.5px solid var(--border-2);
   flex-shrink: 0;
-  box-shadow: 0 12px 32px oklch(0% 0 0 / 0.5);
 }
-.detail-info { flex: 1; padding-top: 40px; min-width: 0; }
-.detail-info .detail-eyebrow {
-  font-family: var(--font-mono);
-  font-size: var(--fs-caption);
-  letter-spacing: 0.1em;
-  color: var(--text-2);
-  text-transform: uppercase;
-  margin-bottom: var(--s-2);
+.detail-info {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
 }
 .detail-info h1 {
-  font-family: var(--font-display);
-  font-size: var(--fs-title-2);
-  line-height: 1.05;
-  letter-spacing: -0.015em;
-  margin-bottom: var(--s-2);
+  font-family: var(--font-body);
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.01em;
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 4px;
 }
 .detail-info .detail-author {
   font-size: var(--fs-small);
   color: var(--text-2);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  margin-bottom: 6px;
 }
 
-.detail-actions {
+/* Pillole stato/rating/fonte — come LabelView */
+.detail-pills {
   display: flex;
-  gap: var(--s-2);
-  margin-bottom: var(--s-5);
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
 }
-.detail-actions .btn-primary { flex: 1; padding: 12px; font-size: var(--fs-body); }
-.detail-actions .btn-secondary {
-  padding: 12px 16px;
+.detail-pill {
+  font-size: 11px;
+  color: var(--text-2);
+  padding: 4px 8px;
   background: var(--surface-2);
-  border: 0.5px solid var(--border-2);
-  border-radius: var(--r-3);
-  color: var(--text);
-  font-size: var(--fs-body);
-  font-weight: 500;
-  display: flex;
-  align-items: center;
-  gap: var(--s-2);
+  border-radius: 6px;
 }
-.detail-actions .btn-secondary svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
-.detail-actions .btn-secondary:active { transform: scale(0.97); }
+
+/* Bottoni icona piccoli (bookmark/safari) — come MangaActionButtonStyle */
+.detail-icon-actions { display: flex; gap: 8px; }
+.detail-icon-btn {
+  width: 40px; height: 32px;
+  display: grid; place-items: center;
+  border-radius: 6px;
+  background: var(--surface-2);
+  color: var(--accent);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.detail-icon-btn svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.detail-icon-btn.selected { background: var(--accent); color: #fff; }
+.detail-icon-btn.selected svg { fill: currentColor; }
+.detail-icon-btn:active { transform: scale(0.93); }
 
 .detail-tags {
   display: flex;
   flex-wrap: wrap;
   gap: var(--s-2);
-  margin-bottom: var(--s-5);
+  margin-bottom: var(--s-4);
 }
 .detail-tags .tag {
-  font-size: var(--fs-caption);
-  font-family: var(--font-mono);
-  letter-spacing: 0.04em;
-  padding: 4px 10px;
-  background: var(--surface-1);
-  border: 0.5px solid var(--border-1);
+  font-size: 13px;
+  padding: 5px 12px;
+  background: var(--surface-2);
   border-radius: var(--r-full);
   color: var(--text-2);
 }
+
+/* Bottone "Leggi" a piena larghezza — come il read button reale */
+.detail-read-btn {
+  display: block;
+  width: 100%;
+  padding: 11px;
+  background: var(--accent);
+  color: #fff;
+  font-size: 14px;
+  font-weight: 500;
+  text-align: center;
+  border-radius: 10px;
+  margin-bottom: var(--s-4);
+}
+.detail-read-btn:active { background: var(--accent-hover); }
+.detail-read-btn[disabled] { opacity: 0.5; }
 
 .detail-desc {
   font-size: var(--fs-body);
@@ -1246,21 +1263,22 @@ img { display: block; max-width: 100%; }
 }
 .reader-toolbar-bottom.hidden { transform: translateY(100%); opacity: 0; }
 
-.reader-progress {
+/* Slider in alto, etichette pagina sotto in una riga a 3 colonne —
+   come ReaderToolbarView.swift (sliderView sopra, currentPageLabel
+   centrata / pagesLeftLabel a destra in secondaryLabel). */
+.reader-page-labels {
   display: flex;
+  justify-content: space-between;
   align-items: center;
-  gap: var(--s-3);
+  margin-top: var(--s-2);
+  font-size: 10px;
 }
-.reader-progress .page-mono {
-  font-family: var(--font-mono);
-  font-size: var(--fs-caption);
-  color: var(--text-2);
-  letter-spacing: 0.05em;
-  min-width: 38px;
-  text-align: center;
-}
+.reader-page-labels span { flex: 1; }
+.reader-page-labels span:first-child { text-align: left; color: var(--text-2); }
+.reader-page-labels span:nth-child(2) { text-align: center; }
+.reader-page-labels span:last-child { text-align: right; color: var(--text-2); }
 .reader-slider {
-  flex: 1;
+  width: 100%;
   height: 3px;
   background: oklch(100% 0 0 / 0.15);
   border-radius: var(--r-full);
@@ -1690,10 +1708,6 @@ img { display: block; max-width: 100%; }
     <button class="icon-btn detail-back" id="detail-back" aria-label="Indietro">
       <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
-    <div class="detail-bg">
-      <img class="detail-bg-img" id="detail-bg-img" alt="">
-      <div class="detail-bg-overlay"></div>
-    </div>
     <div class="detail-content" id="detail-content"></div>
   </section>
 
@@ -1720,10 +1734,11 @@ img { display: block; max-width: 100%; }
       </button>
     </div>
     <div class="reader-toolbar-bottom hidden" id="reader-toolbar-bottom">
-      <div class="reader-progress">
-        <span class="page-mono" id="reader-page-now">1</span>
-        <div class="reader-slider"><div class="fill" id="reader-slider-fill"></div><div class="thumb" id="reader-slider-thumb"></div></div>
-        <span class="page-mono" id="reader-page-tot">1</span>
+      <div class="reader-slider"><div class="fill" id="reader-slider-fill"></div><div class="thumb" id="reader-slider-thumb"></div></div>
+      <div class="reader-page-labels">
+        <span></span>
+        <span id="reader-page-current">1 di 1</span>
+        <span id="reader-pages-left"></span>
       </div>
       <div class="reader-nav-btns">
         <button class="ch-nav" id="reader-prev-ch">
@@ -1998,9 +2013,26 @@ function bindNav() {
   });
 }
 
+// mode 'grid': stessa MangaGridCell della libreria (titolo in overlay su
+// gradiente) — usata per i risultati di Cerca, che in Aidoku passano dallo
+// stesso MangaCollectionViewController/MangaGridCell della libreria.
+// mode 'card' (default): titolo sotto la cover — usata per le rail
+// orizzontali (es. "La tua libreria" in Cerca quando non si è cercato
+// nulla), più vicina alle rail della home di una fonte.
 function coverCardEl(manga, mode = 'card') {
   const t = pickTitle(manga.title);
   const url = coverURL(manga);
+  if (mode === 'grid') {
+    const card = $el('div', { class: 'lib-item', onclick: () => openDetail(manga.id) });
+    const img = $el('img', { class: 'lib-cover', src: url, alt: t, loading: 'lazy' });
+    img.onerror = () => img.src = placeholderDataURI(t);
+    const coverWrap = $el('div', { class: 'lib-cover-wrap' });
+    coverWrap.appendChild(img);
+    coverWrap.appendChild($el('div', { class: 'lib-gradient' }));
+    coverWrap.appendChild($el('div', { class: 'lib-title' }, t));
+    card.appendChild(coverWrap);
+    return card;
+  }
   const card = $el('div', { class: 'cover-card', onclick: () => openDetail(manga.id) });
   const img = $el('img', { class: 'cover-img', src: url, alt: t, loading: 'lazy' });
   img.onerror = () => img.src = placeholderDataURI(t);
@@ -2065,9 +2097,9 @@ async function doSearch(query) {
 
   const grid = $('#search-grid');
   grid.innerHTML = '';
-  for (let i = 0; i < 9; i++) {
-    grid.appendChild($el('div', { class: 'cover-card' }, [
-      $el('div', { class: 'cover-img skeleton' })
+  for (let i = 0; i < 8; i++) {
+    grid.appendChild($el('div', { class: 'lib-item' }, [
+      $el('div', { class: 'lib-cover-wrap' }, [ $el('div', { class: 'lib-cover skeleton' }) ])
     ]));
   }
 
@@ -2085,7 +2117,7 @@ async function doSearch(query) {
       return;
     }
     $('#search-count').textContent = `${data.results.length} RISULTAT${data.results.length === 1 ? 'O' : 'I'}`;
-    data.results.forEach(m => grid.appendChild(coverCardEl(m)));
+    data.results.forEach(m => grid.appendChild(coverCardEl(m, 'grid')));
   } catch (e) {
     if (e.name !== 'AbortError') {
       $('#search-count').textContent = 'ERRORE';
@@ -2221,13 +2253,13 @@ async function openDetail(mangaId) {
   showScreen('detail');
   const content = $('#detail-content');
   content.innerHTML = '<div class="empty"><div class="empty-text">Caricamento…</div></div>';
-  $('#detail-bg-img').src = '';
 
   try {
     // Il worker MangaWorld restituisce in un colpo solo dati + capitoli:
     // niente seconda chiamata "feed" separata come con MangaDex.
     const m = await api(MW.manga(mangaId));
     state.currentManga = m;
+    state.currentChapters = [...(m.chapters || [])].sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
 
     // Riempie la copertina reale nella libreria pre-caricata al primo
     // accesso (seedLibraryIfNeeded la lascia a null di proposito).
@@ -2240,10 +2272,7 @@ async function openDetail(mangaId) {
 
     // Capitoli già dedupati/canonici (un solo gruppo scan per fonte, niente
     // varianti multiple come su MangaDex): il sito li elenca dal più
-    // recente, li ordiniamo qui in modo crescente per numero.
-    const chapters = [...(m.chapters || [])];
-    chapters.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
-    state.currentChapters = chapters;
+    // recente, già ordinati in modo crescente sopra.
     renderChapters('asc');
 
     // Se il titolo non è ancora in libreria, lo aggiungiamo come "da
@@ -2253,49 +2282,66 @@ async function openDetail(mangaId) {
   }
 }
 
+// URL reale della pagina MangaWorld (m.id è già il path relativo, es.
+// "manga/941/hagane-no-renkinjutsushi") — nessuna chiamata al worker
+// necessaria, è solo concatenazione con l'origine nota.
+function mangaWorldURL(m) {
+  return `https://www.mangaworld.me/${m.id}`;
+}
+
 function renderMangaDetail(m) {
   const title = pickTitle(m.title);
   const desc = pickDescription(m.description);
   const author = authorName(m);
   const url = coverURL(m);
-  const status = (m.status || '').toUpperCase();
+  const status = m.status || '';
   const year = m.year || '';
-  const demographic = '';
-
-  $('#detail-bg-img').src = url;
-  setDynamicBg(url);
 
   const tags = (m.genres || []).slice(0, 8);
 
   const inLib = !!state.library[m.id];
-  const libState = state.library[m.id]?.state;
 
   const content = $('#detail-content');
   content.innerHTML = '';
 
+  // Hero: cover + titolo/autore/pillole/bottoni icona, ancorati in basso
+  // su una riga ad altezza fissa — come MangaDetailsHeaderView.swift.
   const hero = $el('div', { class: 'detail-hero' });
   const cov = $el('img', { class: 'detail-cover', src: url, alt: title });
   cov.onerror = () => cov.src = placeholderDataURI(title);
   hero.appendChild(cov);
+
   const info = $el('div', { class: 'detail-info' });
-  info.appendChild($el('div', { class: 'detail-eyebrow' }, [status, year, demographic].filter(Boolean).join(' · ')));
   info.appendChild($el('h1', {}, title));
   if (author) info.appendChild($el('div', { class: 'detail-author' }, author));
+
+  const pillsText = [status, year].filter(Boolean).join(' · ');
+  const pills = $el('div', { class: 'detail-pills' });
+  if (pillsText) pills.appendChild($el('div', { class: 'detail-pill' }, pillsText));
+  if (inLib) pills.appendChild($el('div', { class: 'detail-pill' }, 'MangaWorld'));
+  if (pills.children.length) info.appendChild(pills);
+
+  const iconActions = $el('div', { class: 'detail-icon-actions' });
+  const bookmarkBtn = $el('button', {
+    class: 'detail-icon-btn' + (inLib ? ' selected' : ''),
+    'aria-label': 'Libreria',
+    onclick: () => openSaveSheet(m)
+  });
+  bookmarkBtn.insertAdjacentHTML('beforeend',
+    '<svg viewBox="0 0 24 24"><path d="M6 4a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v17l-6-4-6 4z" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  iconActions.appendChild(bookmarkBtn);
+  const safariBtn = $el('button', {
+    class: 'detail-icon-btn',
+    'aria-label': 'Apri su MangaWorld',
+    onclick: () => window.open(mangaWorldURL(m), '_blank', 'noopener')
+  });
+  safariBtn.insertAdjacentHTML('beforeend',
+    '<svg viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8 8M9 6H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-3" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+  iconActions.appendChild(safariBtn);
+  info.appendChild(iconActions);
+
   hero.appendChild(info);
   content.appendChild(hero);
-
-  // Actions
-  const actions = $el('div', { class: 'detail-actions' });
-  const readBtn = $el('button', { class: 'btn-primary', onclick: () => startReading(m.id) }, 'Leggi');
-  const saveBtn = $el('button', { class: 'btn-secondary', onclick: () => openSaveSheet(m) }, [
-    inLib
-      ? document.createRange().createContextualFragment('<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>').firstChild
-      : document.createRange().createContextualFragment('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"/></svg>').firstChild,
-    inLib ? (libState === 'reading' ? 'In lettura' : libState === 'planned' ? 'Salvato' : libState === 'completed' ? 'Completo' : libState === 'paused' ? 'In pausa' : 'Salvato') : 'Salva'
-  ]);
-  actions.appendChild(readBtn);
-  actions.appendChild(saveBtn);
-  content.appendChild(actions);
 
   // Promemoria capitolo dichiarato (dalla migrazione, non un "letto" vero:
   // l'utente lo conferma a mano con "Segna come letto" sui capitoli sotto)
@@ -2303,13 +2349,6 @@ function renderMangaDetail(m) {
   if (knownCh != null) {
     content.appendChild($el('div', { class: 'empty-text', style: 'padding: 0 0 var(--s-3)' },
       `Dichiarato: eri arrivato al capitolo ${knownCh} (non ancora segnato come letto qui — apri quel capitolo per iniziare da lì).`));
-  }
-
-  // Tags
-  if (tags.length) {
-    const tagWrap = $el('div', { class: 'detail-tags' });
-    tags.forEach(t => tagWrap.appendChild($el('div', { class: 'tag' }, t)));
-    content.appendChild(tagWrap);
   }
 
   // Description
@@ -2324,6 +2363,37 @@ function renderMangaDetail(m) {
       content.appendChild(toggle);
     }
   }
+
+  // Tags
+  if (tags.length) {
+    const tagWrap = $el('div', { class: 'detail-tags' });
+    tags.forEach(t => tagWrap.appendChild($el('div', { class: 'tag' }, t)));
+    content.appendChild(tagWrap);
+  }
+
+  // Bottone "Leggi" a piena larghezza, con il numero di capitolo come in
+  // updateReadButtonText() del sorgente reale.
+  const readSet = new Set(state.readChapters[m.id] || []);
+  const chs = state.currentChapters || [];
+  const nextIdx = chs.findIndex(ch => !readSet.has(ch.id));
+  let readLabel, readDisabled = false;
+  if (!chs.length) {
+    readLabel = 'Nessun capitolo disponibile';
+    readDisabled = true;
+  } else if (nextIdx < 0) {
+    readLabel = 'Tutti i capitoli letti';
+    readDisabled = true;
+  } else {
+    const chNum = chs[nextIdx].number;
+    const verb = readSet.size > 0 ? 'Continua a leggere' : 'Inizia a leggere';
+    readLabel = chNum != null ? `${verb} Cap. ${chNum}` : verb;
+  }
+  const readBtn = $el('button', {
+    class: 'detail-read-btn',
+    onclick: () => { if (!readDisabled) startReading(m.id); }
+  }, readLabel);
+  if (readDisabled) readBtn.disabled = true;
+  content.appendChild(readBtn);
 
   // Chapters header
   const chHeader = $el('div', { class: 'detail-chapters-header' });
@@ -2450,9 +2520,18 @@ function renderReaderPages() {
     wrap.appendChild(img);
     pagesEl.appendChild(wrap);
   });
-  $('#reader-page-tot').textContent = currentPages.length;
-  $('#reader-page-now').textContent = 1;
+  updateReaderPageLabels(1, currentPages.length);
   updateReaderSlider(0);
+}
+
+// Come ReaderToolbarView.swift: "X di Y" centrato + "N pagine rimanenti"
+// (secondario, nascosto quando 0) a destra.
+function updateReaderPageLabels(page, total) {
+  $('#reader-page-current').textContent = `${page} di ${total}`;
+  const left = total - page;
+  $('#reader-pages-left').textContent = left >= 1
+    ? (left === 1 ? '1 pagina rimanente' : `${left} pagine rimanenti`)
+    : '';
 }
 
 function applyReaderMode() {
@@ -2533,7 +2612,7 @@ function onReaderScroll() {
     progress = (pagesEl.scrollTop + viewportH) / pagesEl.scrollHeight;
   }
 
-  $('#reader-page-now').textContent = pageNum;
+  updateReaderPageLabels(pageNum, currentPages.length);
   updateReaderSlider(progress);
 }
 
