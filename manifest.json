@@ -1,0 +1,16 @@
+{
+  "name": "Libreria Otaku",
+  "short_name": "Libreria Otaku",
+  "description": "La tua libreria manga italiana, curata.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#1a0e0a",
+  "theme_color": "#1a0e0a",
+  "lang": "it",
+  "icons": [
+    { "src": "icon-192.svg", "sizes": "192x192", "type": "image/svg+xml", "purpose": "any" },
+    { "src": "icon-192.svg", "sizes": "512x512", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

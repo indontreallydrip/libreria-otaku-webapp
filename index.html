@@ -1,0 +1,2726 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#1a0e0a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Libreria Otaku">
+<meta name="description" content="La tua libreria manga italiana, curata.">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-192.svg">
+<title>Libreria Otaku</title>
+
+<!-- Display: VG5000 (Velvetyne) — display retro-tech non monoculturale. Body: SF Pro nativo. Mono: Departure Mono via CDN. -->
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<style>
+/* ════════════════════════════════════════════════════════════════
+   DESIGN TOKENS — stessa estetica di Aidoku (non più quella della
+   vecchia PWA "Libreria Otaku"): colori di sistema iOS, accento
+   systemPink (quello vero dell'app, vedi SceneDelegate.swift riga 24
+   nel sorgente clonato in aidoku-fork/), font di sistema, light/dark
+   automatico come in Aidoku.
+   ════════════════════════════════════════════════════════════════ */
+
+:root {
+  /* ── Surfaces (iOS systemGroupedBackground, tema chiaro) ── */
+  --bg:           #F2F2F7;
+  --surface-1:    #FFFFFF;
+  --surface-2:    #FFFFFF;
+  --surface-3:    #E5E5EA;
+
+  /* ── "Vetro" per header/nav (blur reale via backdrop-filter) ── */
+  --glass-nav:    rgba(249, 249, 249, 0.78);
+  --glass-header: rgba(249, 249, 249, 0.78);
+  --glass-sheet:  rgba(255, 255, 255, 0.92);
+  --glass-bar:    rgba(249, 249, 249, 0.78);
+  --glass-hairline: rgba(60, 60, 67, 0.29);
+  --glass-highlight: rgba(255, 255, 255, 0.5);
+
+  /* ── Text (iOS label / secondaryLabel / tertiaryLabel) ── */
+  --text:         #000000;
+  --text-2:       rgba(60, 60, 67, 0.6);
+  --text-3:       rgba(60, 60, 67, 0.3);
+  --text-disabled: rgba(60, 60, 67, 0.3);
+
+  /* ── Borders (iOS separator) ── */
+  --border-1:     rgba(60, 60, 67, 0.1);
+  --border-2:     rgba(60, 60, 67, 0.18);
+  --border-3:     rgba(60, 60, 67, 0.29);
+
+  /* ── Accent: systemPink, il vero colore di Aidoku ── */
+  --accent:       #FF2D55;
+  --accent-hover: #E0264A;
+  --accent-dim:   rgba(255, 45, 85, 0.14);
+  --accent-text-on: #FFFFFF;
+
+  /* ── Semantic (iOS systemGreen/systemYellow/systemRed) ── */
+  --success:      #34C759;
+  --warning:      #FFCC00;
+  --danger:       #FF3B30;
+
+  /* ── Typography scale (fixed rem, app UI) — solo font di sistema,
+       niente VG5000/Departure Mono: quelli erano della vecchia PWA ── */
+  --font-display: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  --font-body:    -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Helvetica Neue', system-ui, sans-serif;
+  --font-mono:    'SF Mono', ui-monospace, Menlo, monospace;
+
+  --fs-caption:   0.6875rem;  /* 11px */
+  --fs-small:     0.8125rem;  /* 13px */
+  --fs-body:      0.9375rem;  /* 15px */
+  --fs-large:     1.0625rem;  /* 17px */
+  --fs-title-3:   1.375rem;   /* 22px */
+  --fs-title-2:   1.75rem;    /* 28px */
+  --fs-title-1:   2.25rem;    /* 36px */
+  --fs-display:   3rem;       /* 48px */
+
+  /* ── Spacing (4pt scale) ── */
+  --s-1: 4px;  --s-2: 8px;  --s-3: 12px; --s-4: 16px;
+  --s-5: 24px; --s-6: 32px; --s-7: 48px; --s-8: 64px;
+
+  /* ── Radii ── */
+  --r-1: 8px; --r-2: 12px; --r-3: 18px; --r-4: 24px; --r-full: 999px;
+
+  /* ── Motion (spring physics, Apple-style) ── */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in:  cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-spring: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-fast:   180ms;
+  --dur-base:   260ms;
+  --dur-slow:   380ms;
+  --dur-exit:   160ms;
+
+  /* ── Layout ── */
+  --nav-h: 64px;
+  --header-h: 54px;
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+}
+
+/* Dark mode automatico, come in Aidoku (segue il sistema per default) */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg:           #000000;
+    --surface-1:    #1C1C1E;
+    --surface-2:    #2C2C2E;
+    --surface-3:    #3A3A3C;
+
+    --glass-nav:    rgba(28, 28, 30, 0.78);
+    --glass-header: rgba(28, 28, 30, 0.78);
+    --glass-sheet:  rgba(28, 28, 30, 0.92);
+    --glass-bar:    rgba(28, 28, 30, 0.78);
+    --glass-hairline: rgba(84, 84, 88, 0.6);
+    --glass-highlight: rgba(255, 255, 255, 0.08);
+
+    --text:         #FFFFFF;
+    --text-2:       rgba(235, 235, 245, 0.6);
+    --text-3:       rgba(235, 235, 245, 0.3);
+    --text-disabled: rgba(235, 235, 245, 0.3);
+
+    --border-1:     rgba(84, 84, 88, 0.3);
+    --border-2:     rgba(84, 84, 88, 0.45);
+    --border-3:     rgba(84, 84, 88, 0.6);
+
+    --accent:       #FF375F;
+    --accent-hover: #FF5C7A;
+    --accent-dim:   rgba(255, 55, 95, 0.18);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}
+
+/* ════════════════════════════════════════════════════════════════
+   RESET & BASE
+   ════════════════════════════════════════════════════════════════ */
+
+*, *::before, *::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+
+html, body {
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-body);
+  font-size: var(--fs-body);
+  line-height: 1.45;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+}
+
+button {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  padding: 0;
+}
+
+input {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+img { display: block; max-width: 100%; }
+
+/* Mono per numeri tabulari */
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.tabular { font-variant-numeric: tabular-nums; }
+
+/* ════════════════════════════════════════════════════════════════
+   APP SHELL & LAYOUT
+   ════════════════════════════════════════════════════════════════ */
+
+.app {
+  position: relative;
+  max-width: 480px;
+  margin: 0 auto;
+  min-height: 100vh;
+  min-height: 100dvh;
+  isolation: isolate;
+}
+
+@media (min-width: 481px) {
+  body {
+    background: var(--surface-3);
+  }
+  .app {
+    background: var(--bg);
+    box-shadow: 0 0 60px rgba(0, 0, 0, 0.3);
+  }
+  .bottom-nav, .toast { max-width: 480px; left: 50% !important; transform: translateX(-50%); }
+}
+
+/* In Aidoku non c'è uno sfondo "mood lighting" che cambia colore con la
+   cover: elemento rimasto nel markup solo per compatibilità (setDynamicBg
+   è ora un no-op), tenuto trasparente di proposito. */
+.bg-dynamic {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  pointer-events: none;
+  background: transparent;
+}
+
+/* ── SCREENS ── */
+.screen { display: none; min-height: 100vh; min-height: 100dvh; }
+.screen.active { display: block; animation: screen-in 0.32s var(--ease-out); }
+
+@keyframes screen-in {
+  from { opacity: 0; transform: translateY(8px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* Header per Cerca/Libreria/Profilo (con vetro) */
+.app-header {
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  height: calc(var(--header-h) + var(--safe-t));
+  padding: var(--safe-t) var(--s-4) 0;
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: var(--s-3);
+  padding-bottom: var(--s-2);
+  background: var(--glass-header);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border-bottom: 0.5px solid var(--glass-hairline);
+}
+.app-header h1 {
+  font-family: var(--font-body);
+  font-size: var(--fs-large);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.app-header .icon-btn { color: var(--text); }
+
+/* Padding bottom universale per non finire sotto la nav */
+.screen-body {
+  padding: var(--s-4) var(--s-4) calc(var(--nav-h) + var(--safe-b) + var(--s-5));
+}
+.screen-body.no-top-pad { padding-top: 0; }
+
+/* ════════════════════════════════════════════════════════════════
+   BOTTOM NAVIGATION (vetro disciplinato)
+   ════════════════════════════════════════════════════════════════ */
+
+.bottom-nav {
+  position: fixed;
+  bottom: calc(var(--safe-b) + 8px);
+  left: 12px;
+  right: 12px;
+  height: var(--nav-h);
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  background: var(--glass-nav);
+  backdrop-filter: blur(40px) saturate(200%);
+  -webkit-backdrop-filter: blur(40px) saturate(200%);
+  border: 0.5px solid var(--glass-hairline);
+  border-radius: var(--r-4);
+  box-shadow:
+    0 1px 0 var(--glass-highlight) inset,
+    0 12px 32px oklch(0% 0 0 / 0.5),
+    0 2px 8px oklch(0% 0 0 / 0.3);
+  z-index: 100;
+}
+
+.nav-item {
+  flex: 1;
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  color: var(--text-3);
+  transition: color var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+  position: relative;
+}
+.nav-item:active { transform: scale(0.93); }
+.nav-item.active { color: var(--text); }
+.nav-item .nav-icon {
+  width: 22px;
+  height: 22px;
+  display: grid;
+  place-items: center;
+}
+.nav-item .nav-icon svg { width: 22px; height: 22px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+.nav-item.active .nav-icon svg { stroke-width: 2; }
+.nav-item.active::after {
+  content: "";
+  position: absolute;
+  bottom: 6px;
+  width: 3px; height: 3px;
+  border-radius: 50%;
+  background: var(--accent);
+}
+.nav-item .nav-label {
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.02em;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   ICON BUTTON (riutilizzabile)
+   ════════════════════════════════════════════════════════════════ */
+
+.icon-btn {
+  width: 36px; height: 36px;
+  display: grid; place-items: center;
+  border-radius: var(--r-full);
+  color: var(--text);
+  transition: background var(--dur-fast) var(--ease-out), transform var(--dur-fast) var(--ease-out);
+}
+.icon-btn:active { background: oklch(100% 0 0 / 0.08); transform: scale(0.92); }
+.icon-btn svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.6; }
+
+/* ════════════════════════════════════════════════════════════════
+   ONBOARDING
+   ════════════════════════════════════════════════════════════════ */
+
+.ob {
+  min-height: 100vh; min-height: 100dvh;
+  padding: var(--safe-t) var(--s-5) var(--safe-b);
+  display: flex;
+  flex-direction: column;
+  background: radial-gradient(80% 60% at 50% 0%, oklch(28% 0.18 25), var(--bg) 70%);
+}
+.ob-header {
+  padding-top: var(--s-7);
+  margin-bottom: var(--s-7);
+}
+.ob-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.18em;
+  color: var(--text-2);
+  text-transform: uppercase;
+  margin-bottom: var(--s-3);
+}
+.ob-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-display);
+  line-height: 0.95;
+  letter-spacing: -0.02em;
+  margin-bottom: var(--s-3);
+}
+.ob-subtitle {
+  font-size: var(--fs-body);
+  color: var(--text-2);
+  max-width: 28ch;
+  line-height: 1.5;
+}
+
+.ob-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-6);
+}
+.chip {
+  padding: 10px 16px;
+  border-radius: var(--r-full);
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-2);
+  color: var(--text);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.chip:active { transform: scale(0.96); }
+.chip.selected {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-text-on);
+}
+
+.ob-cta {
+  margin-top: auto;
+  margin-bottom: var(--s-4);
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 16px;
+  background: var(--accent);
+  color: var(--accent-text-on);
+  border-radius: var(--r-3);
+  font-size: var(--fs-large);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  transition: transform var(--dur-fast) var(--ease-out), background var(--dur-fast) var(--ease-out);
+  box-shadow: 0 1px 0 oklch(100% 0 0 / 0.2) inset;
+}
+.btn-primary:active { transform: scale(0.98); background: var(--accent-hover); }
+.btn-primary:disabled { opacity: 0.4; pointer-events: none; }
+
+.btn-ghost {
+  width: 100%;
+  padding: 14px;
+  color: var(--text-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+}
+
+
+/* ════════════════════════════════════════════════════════════════
+   HOME — hero + sezioni editoriali
+   ════════════════════════════════════════════════════════════════ */
+
+.home-greeting {
+  padding: calc(var(--safe-t) + var(--s-5)) 0 var(--s-3);
+}
+.home-greeting .day {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.18em;
+  color: var(--text-2);
+  text-transform: uppercase;
+}
+.home-greeting .name {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-1);
+  line-height: 1;
+  letter-spacing: -0.02em;
+  margin-top: var(--s-2);
+}
+
+/* Streak banner */
+.streak-banner {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--r-3);
+  margin: var(--s-4) 0;
+}
+.streak-flame {
+  font-size: 22px;
+  width: 28px; height: 28px;
+  display: grid; place-items: center;
+  filter: drop-shadow(0 0 6px oklch(58% 0.20 45 / 0.4));
+}
+.streak-info { flex: 1; min-width: 0; }
+.streak-info .label {
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+  font-family: var(--font-mono);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+.streak-info .value {
+  font-size: var(--fs-large);
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+.streak-info .value .mono { font-weight: 400; font-size: 0.92em; color: var(--text-2); }
+.streak-bar {
+  width: 64px; height: 6px;
+  background: var(--surface-3);
+  border-radius: var(--r-full);
+  overflow: hidden;
+  position: relative;
+}
+.streak-bar > div {
+  height: 100%;
+  background: var(--accent);
+  border-radius: var(--r-full);
+  transition: width var(--dur-slow) var(--ease-out);
+}
+
+/* Hero card grande */
+.hero-card {
+  position: relative;
+  aspect-ratio: 4/5;
+  border-radius: var(--r-4);
+  overflow: hidden;
+  background: var(--surface-2);
+  margin-bottom: var(--s-5);
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.hero-card:active { transform: scale(0.98); }
+.hero-cover {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  filter: brightness(0.88);
+  transition: filter var(--dur-base) var(--ease-out);
+}
+.hero-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(
+    to top,
+    oklch(0% 0 0 / 0.85) 0%,
+    oklch(0% 0 0 / 0.5) 30%,
+    transparent 60%
+  );
+}
+.hero-meta {
+  position: absolute;
+  bottom: var(--s-4);
+  left: var(--s-4);
+  right: var(--s-4);
+  color: var(--text);
+}
+.hero-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.78;
+  margin-bottom: var(--s-2);
+}
+.hero-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-2);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin-bottom: var(--s-1);
+}
+.hero-author {
+  font-size: var(--fs-small);
+  color: oklch(96% 0.008 25 / 0.7);
+}
+.hero-progress {
+  margin-top: var(--s-3);
+  height: 3px;
+  background: oklch(100% 0 0 / 0.15);
+  border-radius: var(--r-full);
+  overflow: hidden;
+}
+.hero-progress > div {
+  height: 100%;
+  background: var(--text);
+  border-radius: var(--r-full);
+}
+
+/* Sezioni orizzontali */
+.section {
+  margin: var(--s-6) 0 var(--s-2);
+}
+.section-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 0 0 var(--s-3);
+}
+.section-head h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+  line-height: 1;
+}
+.section-head .see-all {
+  font-size: var(--fs-small);
+  color: var(--accent);
+  font-weight: 500;
+}
+
+.hscroll {
+  display: flex;
+  gap: var(--s-3);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding: var(--s-4);
+  margin: 0 calc(var(--s-4) * -1);
+  padding: 0 var(--s-4) var(--s-2);
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+.hscroll::-webkit-scrollbar { display: none; }
+
+.cover-card {
+  flex: 0 0 auto;
+  width: 116px;
+  scroll-snap-align: start;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.cover-card:active { transform: scale(0.96); }
+.cover-card .cover-img {
+  width: 116px;
+  aspect-ratio: 3/4;
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  object-fit: cover;
+  border: 0.5px solid var(--border-1);
+}
+.cover-card .cover-title {
+  margin-top: var(--s-2);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cover-card .cover-meta {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  margin-top: 2px;
+}
+
+/* Continua a leggere — orizzontali con thumbnail piccola */
+.continue-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) 0;
+  border-bottom: 0.5px solid var(--border-1);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.continue-row:active { background: oklch(100% 0 0 / 0.04); }
+.continue-row:last-child { border-bottom: none; }
+.continue-cover {
+  width: 56px;
+  aspect-ratio: 3/4;
+  border-radius: var(--r-1);
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 0.5px solid var(--border-1);
+}
+.continue-text { flex: 1; min-width: 0; }
+.continue-title {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  line-height: 1.3;
+  margin-bottom: 2px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.continue-meta {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+}
+.continue-row svg.chevron {
+  width: 18px; height: 18px;
+  color: var(--text-3);
+  stroke: currentColor; fill: none; stroke-width: 1.6;
+  flex-shrink: 0;
+}
+
+/* Skeleton loaders */
+.skeleton {
+  background: linear-gradient(
+    90deg,
+    var(--surface-1) 0%,
+    var(--surface-2) 50%,
+    var(--surface-1) 100%
+  );
+  background-size: 200% 100%;
+  animation: skeleton-shimmer 1.5s linear infinite;
+  border-radius: var(--r-2);
+}
+@keyframes skeleton-shimmer {
+  from { background-position: 200% 0; }
+  to   { background-position: -200% 0; }
+}
+
+/* Empty states */
+.empty {
+  padding: var(--s-7) var(--s-4);
+  text-align: center;
+}
+.empty-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  letter-spacing: -0.015em;
+  margin-bottom: var(--s-2);
+}
+.empty-text {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  max-width: 28ch;
+  margin: 0 auto;
+  line-height: 1.5;
+}
+
+
+/* ════════════════════════════════════════════════════════════════
+   CERCA
+   ════════════════════════════════════════════════════════════════ */
+
+.search-bar {
+  position: relative;
+  margin: var(--s-3) 0 var(--s-4);
+}
+.search-bar input {
+  width: 100%;
+  padding: 12px 14px 12px 42px;
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--r-2);
+  color: var(--text);
+  font-size: var(--fs-body);
+  outline: none;
+  transition: border-color var(--dur-fast) var(--ease-out);
+}
+.search-bar input::placeholder { color: var(--text-3); }
+.search-bar input:focus { border-color: var(--border-3); }
+.search-bar .search-icon {
+  position: absolute;
+  left: 14px; top: 50%;
+  transform: translateY(-50%);
+  width: 18px; height: 18px;
+  color: var(--text-3);
+  stroke: currentColor; fill: none; stroke-width: 1.6;
+  pointer-events: none;
+}
+
+.filter-strip {
+  display: flex;
+  gap: var(--s-2);
+  overflow-x: auto;
+  margin: 0 calc(var(--s-4) * -1);
+  padding: 0 var(--s-4) var(--s-4);
+  scrollbar-width: none;
+}
+.filter-strip::-webkit-scrollbar { display: none; }
+.filter-strip .chip { flex-shrink: 0; padding: 7px 14px; font-size: var(--fs-caption); }
+
+.search-results-count {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: var(--s-2) 0 var(--s-3);
+}
+
+.search-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-3);
+}
+.search-grid .cover-card { width: 100%; }
+.search-grid .cover-card .cover-img { width: 100%; }
+
+/* ════════════════════════════════════════════════════════════════
+   LIBRERIA
+   ════════════════════════════════════════════════════════════════ */
+
+.segmented {
+  display: flex;
+  background: var(--surface-1);
+  border-radius: var(--r-1);
+  padding: 3px;
+  margin: var(--s-4) 0 var(--s-4);
+}
+.segmented button {
+  flex: 1;
+  padding: 8px 4px;
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  color: var(--text-2);
+  border-radius: 6px;
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.segmented button.sel {
+  background: var(--surface-3);
+  color: var(--text);
+  box-shadow: 0 1px 0 var(--glass-highlight) inset, 0 1px 2px oklch(0% 0 0 / 0.2);
+}
+
+.lib-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: var(--s-3);
+}
+.lib-item {
+  position: relative;
+  cursor: pointer;
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.lib-item:active { transform: scale(0.96); }
+.lib-item .lib-cover {
+  width: 100%;
+  aspect-ratio: 3/4;
+  border-radius: var(--r-2);
+  background: var(--surface-2);
+  object-fit: cover;
+  border: 0.5px solid var(--border-1);
+}
+.lib-item .lib-badge {
+  position: absolute;
+  top: 6px; right: 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  padding: 3px 6px;
+  background: var(--accent);
+  color: var(--accent-text-on);
+  border-radius: 4px;
+  font-weight: 500;
+}
+.lib-item .lib-state-dot {
+  position: absolute;
+  top: 6px; left: 6px;
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--text-3);
+  box-shadow: 0 0 0 2px oklch(0% 0 0 / 0.4);
+}
+.lib-item .lib-state-dot.reading { background: var(--accent); }
+.lib-item .lib-state-dot.completed { background: var(--success); }
+.lib-item .lib-state-dot.paused { background: var(--warning); }
+.lib-item .lib-state-dot.dropped { background: var(--text-3); }
+.lib-item .lib-state-dot.planned { background: oklch(60% 0.15 250); }
+.lib-item .lib-title {
+  margin-top: var(--s-2);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+/* Stats tab */
+.stats-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-3);
+  margin-bottom: var(--s-5);
+}
+.stat-card {
+  padding: var(--s-4);
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-1);
+  border-radius: var(--r-2);
+}
+.stat-card .stat-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  margin-bottom: var(--s-2);
+}
+.stat-card .stat-value {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-1);
+  line-height: 1;
+  letter-spacing: -0.02em;
+}
+.stat-card .stat-value .stat-unit {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  margin-left: 4px;
+}
+
+/* ════════════════════════════════════════════════════════════════
+   DETTAGLIO MANGA
+   ════════════════════════════════════════════════════════════════ */
+
+.detail-bg {
+  position: relative;
+  height: 320px;
+  margin-bottom: var(--s-3);
+}
+.detail-bg-img {
+  position: absolute; inset: 0;
+  width: 100%; height: 100%;
+  object-fit: cover;
+  filter: blur(28px) saturate(140%) brightness(0.6);
+  transform: scale(1.15);
+}
+.detail-bg-overlay {
+  position: absolute; inset: 0;
+  background: linear-gradient(to bottom, transparent 0%, oklch(0% 0 0 / 0.4) 60%, var(--bg) 100%);
+}
+.detail-back {
+  position: absolute;
+  top: calc(var(--safe-t) + 12px);
+  left: 12px;
+  z-index: 2;
+  background: var(--glass-bar);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 0.5px solid var(--glass-hairline);
+}
+
+.detail-content {
+  position: relative;
+  padding: 0 var(--s-4) calc(var(--nav-h) + var(--safe-b) + var(--s-5));
+  margin-top: -160px;
+  z-index: 1;
+}
+.detail-hero {
+  display: flex;
+  gap: var(--s-4);
+  margin-bottom: var(--s-5);
+}
+.detail-cover {
+  width: 120px;
+  aspect-ratio: 3/4;
+  border-radius: var(--r-2);
+  object-fit: cover;
+  background: var(--surface-2);
+  border: 0.5px solid var(--border-2);
+  flex-shrink: 0;
+  box-shadow: 0 12px 32px oklch(0% 0 0 / 0.5);
+}
+.detail-info { flex: 1; padding-top: 40px; min-width: 0; }
+.detail-info .detail-eyebrow {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.1em;
+  color: var(--text-2);
+  text-transform: uppercase;
+  margin-bottom: var(--s-2);
+}
+.detail-info h1 {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-2);
+  line-height: 1.05;
+  letter-spacing: -0.015em;
+  margin-bottom: var(--s-2);
+}
+.detail-info .detail-author {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+}
+
+.detail-actions {
+  display: flex;
+  gap: var(--s-2);
+  margin-bottom: var(--s-5);
+}
+.detail-actions .btn-primary { flex: 1; padding: 12px; font-size: var(--fs-body); }
+.detail-actions .btn-secondary {
+  padding: 12px 16px;
+  background: var(--surface-2);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--r-3);
+  color: var(--text);
+  font-size: var(--fs-body);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+.detail-actions .btn-secondary svg { width: 16px; height: 16px; stroke: currentColor; fill: none; stroke-width: 1.8; }
+.detail-actions .btn-secondary:active { transform: scale(0.97); }
+
+.detail-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--s-2);
+  margin-bottom: var(--s-5);
+}
+.detail-tags .tag {
+  font-size: var(--fs-caption);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  padding: 4px 10px;
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-1);
+  border-radius: var(--r-full);
+  color: var(--text-2);
+}
+
+.detail-desc {
+  font-size: var(--fs-body);
+  color: var(--text-2);
+  line-height: 1.6;
+  margin-bottom: var(--s-5);
+  max-width: 65ch;
+}
+.detail-desc.collapsed {
+  display: -webkit-box;
+  -webkit-line-clamp: 4;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.detail-desc-toggle {
+  font-size: var(--fs-small);
+  color: var(--accent);
+  font-weight: 500;
+  margin-top: -8px;
+  margin-bottom: var(--s-5);
+}
+
+.detail-chapters-header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: var(--s-3);
+}
+.detail-chapters-header h2 {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  font-weight: 400;
+  letter-spacing: -0.015em;
+}
+.detail-chapters-header .order-toggle {
+  font-size: var(--fs-small);
+  font-family: var(--font-mono);
+  color: var(--text-2);
+  letter-spacing: 0.05em;
+}
+
+.chapter-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) 0;
+  border-bottom: 0.5px solid var(--border-1);
+  transition: background var(--dur-fast) var(--ease-out);
+}
+.chapter-row:active { background: oklch(100% 0 0 / 0.04); }
+.chapter-row.read { opacity: 0.55; }
+.chapter-row .ch-num {
+  font-family: var(--font-mono);
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  width: 52px;
+  letter-spacing: 0.05em;
+  flex-shrink: 0;
+}
+.chapter-row .ch-info { flex: 1; min-width: 0; }
+.chapter-row .ch-title {
+  font-size: var(--fs-body);
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.chapter-row .ch-meta {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  margin-top: 2px;
+}
+.chapter-row .ch-check {
+  width: 16px; height: 16px;
+  color: var(--accent);
+  flex-shrink: 0;
+}
+
+
+/* ════════════════════════════════════════════════════════════════
+   READER (immersivo, vetro disciplinato)
+   ════════════════════════════════════════════════════════════════ */
+
+#reader-screen {
+  background: oklch(8% 0.005 25);
+}
+.reader-pages {
+  position: fixed;
+  inset: 0;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  scroll-snap-type: y mandatory;
+}
+.reader-pages.h-mode {
+  scroll-snap-type: x mandatory;
+  display: flex;
+  overflow-x: auto;
+  overflow-y: hidden;
+}
+.reader-pages.h-mode.rtl {
+  direction: rtl;
+}
+.reader-pages.webtoon {
+  scroll-snap-type: none;
+}
+
+.reader-page-wrap {
+  scroll-snap-align: start;
+  scroll-snap-stop: always;
+  width: 100%;
+  min-height: 100vh; min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+.reader-pages.h-mode .reader-page-wrap {
+  width: 100vw;
+  height: 100vh; height: 100dvh;
+  direction: ltr;
+}
+.reader-pages.webtoon .reader-page-wrap {
+  min-height: auto;
+}
+.reader-page-img {
+  width: 100%;
+  height: auto;
+  max-height: 100vh;
+  max-height: 100dvh;
+  object-fit: contain;
+  display: block;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.reader-pages.webtoon .reader-page-img {
+  max-height: none;
+  height: auto;
+}
+
+/* Tap zones */
+.reader-zones {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  z-index: 5;
+  pointer-events: none;
+}
+.reader-zones > div { pointer-events: auto; }
+
+/* Toolbar reader */
+.reader-toolbar-top, .reader-toolbar-bottom {
+  position: fixed;
+  left: 0; right: 0;
+  z-index: 10;
+  transition: transform var(--dur-base) var(--ease-out), opacity var(--dur-base) var(--ease-out);
+}
+.reader-toolbar-top {
+  top: 0;
+  padding: calc(var(--safe-t) + 8px) var(--s-3) var(--s-3);
+  background: var(--glass-bar);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-bottom: 0.5px solid var(--glass-hairline);
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.reader-toolbar-top.hidden { transform: translateY(-100%); opacity: 0; }
+.reader-toolbar-top .ch-title-center {
+  flex: 1;
+  text-align: center;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  letter-spacing: -0.005em;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.reader-toolbar-top .ch-title-center .sub {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+  display: block;
+  margin-top: 1px;
+  letter-spacing: 0.05em;
+}
+
+.reader-toolbar-bottom {
+  bottom: 0;
+  padding: var(--s-3) var(--s-4) calc(var(--safe-b) + var(--s-3));
+  background: var(--glass-bar);
+  backdrop-filter: blur(28px) saturate(180%);
+  -webkit-backdrop-filter: blur(28px) saturate(180%);
+  border-top: 0.5px solid var(--glass-hairline);
+}
+.reader-toolbar-bottom.hidden { transform: translateY(100%); opacity: 0; }
+
+.reader-progress {
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+.reader-progress .page-mono {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  color: var(--text-2);
+  letter-spacing: 0.05em;
+  min-width: 38px;
+  text-align: center;
+}
+.reader-slider {
+  flex: 1;
+  height: 3px;
+  background: oklch(100% 0 0 / 0.15);
+  border-radius: var(--r-full);
+  position: relative;
+}
+.reader-slider .fill {
+  position: absolute;
+  top: 0; left: 0; height: 100%;
+  background: var(--text);
+  border-radius: var(--r-full);
+}
+.reader-slider .thumb {
+  position: absolute;
+  top: 50%; transform: translate(-50%, -50%);
+  width: 14px; height: 14px;
+  border-radius: 50%;
+  background: var(--text);
+  box-shadow: 0 1px 3px oklch(0% 0 0 / 0.4);
+}
+
+.reader-nav-btns {
+  display: flex;
+  justify-content: space-between;
+  margin-top: var(--s-3);
+}
+.reader-nav-btns .ch-nav {
+  padding: 8px 14px;
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--r-2);
+  color: var(--text);
+  font-size: var(--fs-caption);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  letter-spacing: 0.04em;
+}
+.reader-nav-btns .ch-nav svg { width: 14px; height: 14px; stroke: currentColor; fill: none; stroke-width: 2; }
+.reader-nav-btns .ch-nav:disabled { opacity: 0.3; }
+
+/* Modal Reader Settings */
+
+/* ════════════════════════════════════════════════════════════════
+   BOTTOM SHEET (Salvataggio + Impostazioni Reader)
+   ════════════════════════════════════════════════════════════════ */
+
+.sheet-backdrop {
+  position: fixed;
+  inset: 0;
+  background: oklch(0% 0 0 / 0.5);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
+  z-index: 200;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+.sheet-backdrop.open {
+  opacity: 1;
+  pointer-events: auto;
+}
+
+.sheet {
+  position: fixed;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 201;
+  background: var(--glass-sheet);
+  backdrop-filter: blur(40px) saturate(180%);
+  -webkit-backdrop-filter: blur(40px) saturate(180%);
+  border-top: 0.5px solid var(--glass-hairline);
+  border-radius: var(--r-4) var(--r-4) 0 0;
+  padding: var(--s-3) var(--s-4) calc(var(--safe-b) + var(--s-4));
+  transform: translateY(100%);
+  transition: transform var(--dur-base) var(--ease-spring);
+  box-shadow: 0 -20px 60px oklch(0% 0 0 / 0.5), 0 1px 0 var(--glass-highlight) inset;
+  max-width: 480px;
+  margin: 0 auto;
+}
+.sheet.open { transform: translateY(0); }
+.sheet-handle {
+  width: 36px; height: 4px;
+  background: oklch(100% 0 0 / 0.3);
+  border-radius: var(--r-full);
+  margin: 0 auto var(--s-4);
+}
+.sheet-title {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  letter-spacing: -0.01em;
+  margin-bottom: var(--s-4);
+}
+
+.sheet-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: var(--s-3) 0;
+  border-top: 0.5px solid var(--border-1);
+  gap: var(--s-3);
+}
+.sheet-row:first-of-type { border-top: none; }
+.sheet-row .row-label { font-size: var(--fs-body); font-weight: 500; }
+.sheet-row .row-sub {
+  font-size: var(--fs-caption);
+  color: var(--text-3);
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  margin-top: 2px;
+}
+.sheet-row svg.row-icon {
+  width: 20px; height: 20px;
+  color: var(--text-2);
+  stroke: currentColor; fill: none; stroke-width: 1.6;
+  flex-shrink: 0;
+}
+
+/* iOS-style toggle */
+.toggle {
+  width: 44px;
+  height: 26px;
+  background: oklch(100% 0 0 / 0.12);
+  border-radius: var(--r-full);
+  position: relative;
+  transition: background var(--dur-fast) var(--ease-out);
+  flex-shrink: 0;
+}
+.toggle::after {
+  content: "";
+  position: absolute;
+  top: 2px; left: 2px;
+  width: 22px; height: 22px;
+  background: var(--text);
+  border-radius: 50%;
+  transition: transform var(--dur-base) var(--ease-spring);
+  box-shadow: 0 2px 4px oklch(0% 0 0 / 0.3);
+}
+.toggle.on { background: var(--success); }
+.toggle.on::after { transform: translateX(18px); }
+
+/* Picker grid (per modalità lettura) */
+.picker-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--s-2);
+  margin-bottom: var(--s-3);
+}
+.picker-btn {
+  padding: var(--s-3);
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-2);
+  border-radius: var(--r-2);
+  color: var(--text);
+  text-align: left;
+  font-size: var(--fs-small);
+  font-weight: 500;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  transition: all var(--dur-fast) var(--ease-out);
+}
+.picker-btn svg { width: 18px; height: 18px; stroke: currentColor; fill: none; stroke-width: 1.6; flex-shrink: 0; }
+.picker-btn.sel {
+  background: var(--accent-dim);
+  border-color: var(--accent);
+  color: var(--text);
+}
+
+/* Profile */
+.profile-header {
+  text-align: center;
+  padding: var(--s-6) 0 var(--s-5);
+}
+.profile-avatar {
+  width: 80px; height: 80px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin: 0 auto var(--s-3);
+  display: grid; place-items: center;
+  font-family: var(--font-display);
+  font-size: var(--fs-title-1);
+  color: var(--accent-text-on);
+  letter-spacing: -0.02em;
+}
+.profile-name {
+  font-family: var(--font-display);
+  font-size: var(--fs-title-3);
+  letter-spacing: -0.015em;
+}
+.profile-sub {
+  font-size: var(--fs-small);
+  color: var(--text-2);
+  margin-top: 4px;
+}
+
+.list-section {
+  background: var(--surface-1);
+  border: 0.5px solid var(--border-1);
+  border-radius: var(--r-2);
+  margin-bottom: var(--s-4);
+  overflow: hidden;
+}
+.list-section .sheet-row {
+  padding: var(--s-3) var(--s-4);
+}
+.list-section .sheet-row:first-of-type { border-top: none; }
+.list-section .sheet-row:active { background: oklch(100% 0 0 / 0.04); }
+.list-section .sheet-row.danger { color: var(--danger); }
+.list-section .sheet-row.danger svg { color: var(--danger); }
+
+.list-section-title {
+  font-family: var(--font-mono);
+  font-size: var(--fs-caption);
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--text-3);
+  padding: 0 var(--s-2) var(--s-2);
+}
+
+/* ════════════════════════════════════════════════════════════════
+   TOAST
+   ════════════════════════════════════════════════════════════════ */
+
+.toast {
+  position: fixed;
+  bottom: calc(var(--nav-h) + var(--safe-b) + 24px);
+  left: 24px;
+  right: 24px;
+  padding: 12px 16px;
+  background: var(--glass-sheet);
+  backdrop-filter: blur(30px) saturate(180%);
+  -webkit-backdrop-filter: blur(30px) saturate(180%);
+  border: 0.5px solid var(--glass-hairline);
+  border-radius: var(--r-3);
+  font-size: var(--fs-small);
+  font-weight: 500;
+  z-index: 300;
+  text-align: center;
+  transform: translateY(20px);
+  opacity: 0;
+  pointer-events: none;
+  transition: all var(--dur-base) var(--ease-out);
+  box-shadow: 0 8px 24px oklch(0% 0 0 / 0.4);
+}
+.toast.show { transform: translateY(0); opacity: 1; }
+
+/* Placeholder cover SVG fallback styling */
+.cover-placeholder {
+  display: grid;
+  place-items: center;
+  background: var(--surface-2);
+  color: var(--text-3);
+  text-align: center;
+  padding: var(--s-2);
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border-radius: inherit;
+}
+
+/* Util: hide visually but keep accessible */
+.sr-only {
+  position: absolute;
+  width: 1px; height: 1px;
+  padding: 0; margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+</style>
+</head>
+<body>
+
+<div class="bg-dynamic" id="bg-dynamic"></div>
+
+<div class="app">
+
+  <!-- ════════════════════════════════════════════════════════════
+       ONBOARDING
+       ════════════════════════════════════════════════════════════ -->
+  <!-- ════════════════════════════════════════════════════════════
+       LIBRERIA (prima scheda, come in Aidoku: niente home separata)
+       ════════════════════════════════════════════════════════════ -->
+  <section class="screen" id="screen-library">
+    <header class="app-header">
+      <h1>Libreria</h1>
+    </header>
+    <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
+      <div class="segmented" id="lib-segmented">
+        <button data-tab="all" class="sel">Tutti</button>
+        <button data-tab="reading">In lettura</button>
+        <button data-tab="completed">Completati</button>
+        <button data-tab="planned">Da leggere</button>
+        <button data-tab="paused">In pausa</button>
+      </div>
+      <div id="lib-content"></div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       CERCA (Browse + Search unificati: una sola fonte installata,
+       MangaWorld — in Aidoku sarebbero due schede separate solo con
+       più fonti)
+       ════════════════════════════════════════════════════════════ -->
+  <section class="screen" id="screen-search">
+    <header class="app-header">
+      <h1>Cerca</h1>
+    </header>
+    <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
+      <div class="search-bar">
+        <svg class="search-icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg>
+        <input type="search" id="search-input" placeholder="Cerca manga, autore, tag…" autocomplete="off">
+      </div>
+
+      <div class="search-results-count" id="search-count" style="display:none"></div>
+
+      <div class="search-grid" id="search-grid"></div>
+
+      <div id="search-default">
+        <div class="section">
+          <div class="section-head"><h2>La tua libreria</h2></div>
+          <div class="hscroll" id="trending-week"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       CRONOLOGIA
+       ════════════════════════════════════════════════════════════ -->
+  <section class="screen" id="screen-history">
+    <header class="app-header">
+      <h1>Cronologia</h1>
+    </header>
+    <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
+      <div id="history-list"></div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       IMPOSTAZIONI
+       ════════════════════════════════════════════════════════════ -->
+  <section class="screen" id="screen-settings">
+    <header class="app-header">
+      <h1>Impostazioni</h1>
+    </header>
+    <div class="screen-body no-top-pad" style="padding-top: var(--s-3)">
+      <div class="list-section-title">Lettore</div>
+      <div class="list-section">
+        <div class="sheet-row" id="pref-rtl">
+          <div>
+            <div class="row-label">Direzione di lettura</div>
+            <div class="row-sub" id="pref-rtl-sub">DESTRA → SINISTRA</div>
+          </div>
+          <svg class="row-icon" viewBox="0 0 24 24"><path d="M9 6l-6 6 6 6M3 12h18" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="sheet-row" id="pref-mode">
+          <div>
+            <div class="row-label">Modalità lettura</div>
+            <div class="row-sub" id="pref-mode-sub">PAGINA VERTICALE</div>
+          </div>
+          <svg class="row-icon" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/></svg>
+        </div>
+      </div>
+
+      <div class="list-section-title">Fonte</div>
+      <div class="list-section">
+        <div class="sheet-row" style="cursor:default">
+          <div>
+            <div class="row-label">MangaWorld (it.mangaworld)</div>
+            <div class="row-sub">UNICA FONTE INSTALLATA</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="list-section-title">Dati</div>
+      <div class="list-section">
+        <div class="sheet-row" id="data-export">
+          <div>
+            <div class="row-label">Esporta libreria</div>
+            <div class="row-sub">FORMATO JSON</div>
+          </div>
+          <svg class="row-icon" viewBox="0 0 24 24"><path d="M12 4v12M7 11l5 5 5-5M5 20h14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+        <div class="sheet-row danger" id="data-reset">
+          <div>
+            <div class="row-label">Svuota libreria</div>
+            <div class="row-sub">ELIMINA TUTTO</div>
+          </div>
+          <svg class="row-icon" viewBox="0 0 24 24"><path d="M3 6h18M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M6 6l1 14a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-14" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </div>
+      </div>
+
+      <div style="text-align:center; margin-top: var(--s-5); font-size: 12px; color: var(--text-3);">
+        Libreria Otaku · v1.0
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       DETTAGLIO MANGA
+       ════════════════════════════════════════════════════════════ -->
+  <section class="screen" id="screen-detail">
+    <button class="icon-btn detail-back" id="detail-back" aria-label="Indietro">
+      <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+    </button>
+    <div class="detail-bg">
+      <img class="detail-bg-img" id="detail-bg-img" alt="">
+      <div class="detail-bg-overlay"></div>
+    </div>
+    <div class="detail-content" id="detail-content"></div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       READER
+       ════════════════════════════════════════════════════════════ -->
+  <section class="screen" id="screen-reader">
+    <div class="reader-pages" id="reader-pages"></div>
+    <div class="reader-zones">
+      <div id="tap-left" aria-label="Pagina precedente"></div>
+      <div id="tap-center" aria-label="Mostra/nascondi UI"></div>
+      <div id="tap-right" aria-label="Pagina successiva"></div>
+    </div>
+    <div class="reader-toolbar-top hidden" id="reader-toolbar-top">
+      <button class="icon-btn" id="reader-back" aria-label="Indietro">
+        <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+      <div class="ch-title-center">
+        <span id="reader-ch-title">—</span>
+        <span class="sub" id="reader-ch-sub">—</span>
+      </div>
+      <button class="icon-btn" id="reader-settings-btn" aria-label="Impostazioni">
+        <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      </button>
+    </div>
+    <div class="reader-toolbar-bottom hidden" id="reader-toolbar-bottom">
+      <div class="reader-progress">
+        <span class="page-mono" id="reader-page-now">1</span>
+        <div class="reader-slider"><div class="fill" id="reader-slider-fill"></div><div class="thumb" id="reader-slider-thumb"></div></div>
+        <span class="page-mono" id="reader-page-tot">1</span>
+      </div>
+      <div class="reader-nav-btns">
+        <button class="ch-nav" id="reader-prev-ch">
+          <svg viewBox="0 0 24 24"><path d="m15 18-6-6 6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+          Cap. precedente
+        </button>
+        <button class="ch-nav" id="reader-next-ch">
+          Cap. successivo
+          <svg viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ════════════════════════════════════════════════════════════
+       BOTTOM NAV
+       ════════════════════════════════════════════════════════════ -->
+  <!-- 4 schede come in Aidoku (Library/Browse+Search unificate/History/
+       Settings — vedi App/Root/TabBarController.swift nel sorgente) -->
+  <nav class="bottom-nav" id="bottom-nav" style="display:none">
+    <button class="nav-item active" data-screen="library">
+      <div class="nav-icon"><svg viewBox="0 0 24 24"><path d="M4 4h5v16H4zM10 4h4v16h-4zM15 6l4-1 3 14-4 1z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-label">Libreria</div>
+    </button>
+    <button class="nav-item" data-screen="search">
+      <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5" stroke-linecap="round"/></svg></div>
+      <div class="nav-label">Cerca</div>
+    </button>
+    <button class="nav-item" data-screen="history">
+      <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-label">Cronologia</div>
+    </button>
+    <button class="nav-item" data-screen="settings">
+      <div class="nav-icon"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
+      <div class="nav-label">Impostazioni</div>
+    </button>
+  </nav>
+
+  <!-- Bottom sheet (per salvataggio + reader settings) -->
+  <div class="sheet-backdrop" id="sheet-backdrop"></div>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true">
+    <div class="sheet-handle"></div>
+    <div id="sheet-content"></div>
+  </div>
+
+  <!-- Toast -->
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+</div>
+
+<script>
+// ════════════════════════════════════════════════════════════════
+// LIBRERIA OTAKU — Application Logic
+// ════════════════════════════════════════════════════════════════
+
+// ⚠️ CAMBIA QUESTO con l'URL del tuo Cloudflare Worker dopo il deploy
+// (vedi webapp/DEPLOY.md)
+const WORKER_URL = "https://libreria-otaku-proxy.idontreallydrip.workers.dev";
+
+// ── Endpoint helpers (proxy MangaWorld, vedi webapp/worker/mangaworld-proxy.js) ──
+const API = (path) => `${WORKER_URL}${path}`;
+
+// ════════════════════════════════════════════════════════════════
+// STORAGE
+// ════════════════════════════════════════════════════════════════
+
+const S = {
+  get(k, d = null) {
+    try { const v = localStorage.getItem('lo_' + k); return v ? JSON.parse(v) : d; }
+    catch (e) { return d; }
+  },
+  set(k, v) {
+    try { localStorage.setItem('lo_' + k, JSON.stringify(v)); }
+    catch (e) {}
+  },
+  rm(k) { localStorage.removeItem('lo_' + k); },
+};
+
+// State
+let state = {
+  currentScreen: 'library',
+  library: S.get('library', {}),         // {mangaId: {state, addedAt, ...}}
+  history: S.get('history', []),         // [{mangaId, title, cover, lastChapter, lastReadAt}]
+  readChapters: S.get('read', {}),       // {mangaId: [chId, ...]}
+  prefs: S.get('prefs', { rtl: true, mode: 'vertical', theme: 'auto' }),
+  currentManga: null,
+  currentChapters: [],
+  currentChapterIdx: 0,
+  searchAbort: null,
+  detailScroll: 0,
+};
+
+// ════════════════════════════════════════════════════════════════
+// LIBRERIA PRE-CARICATA (i 31 titoli reali, verificati dal vivo su
+// MangaWorld il 2026-12-06 — vedi tools/backup-converter/out/*.json)
+//
+// lastReadChapter è il numero di capitolo DICHIARATO dall'utente/da
+// MangaWorld al momento della verifica, non un capitolo marcato "letto"
+// qui dentro: non abbiamo l'id di capitolo esatto per ricostruirlo senza
+// inventare un abbinamento, quindi resta solo un promemoria mostrato nel
+// dettaglio — l'utente lo conferma a mano con "Segna come letto".
+// ════════════════════════════════════════════════════════════════
+const SEED_LIBRARY = [{"id":"manga/2278/berserk","title":"Berserk","state":"reading","lastReadChapter":386.0},{"id":"manga/1848/blue-lock","title":"Blue Lock","state":"reading","lastReadChapter":357.0},{"id":"manga/3345/boruto-two-blue-vortex","title":"Boruto: Two Blue Vortex","state":"reading","lastReadChapter":39.0},{"id":"manga/4947/chainsaw-man","title":"Chainsaw Man","state":"reading","lastReadChapter":null},{"id":"manga/2668/gachiakuta","title":"Gachiakuta","state":"reading","lastReadChapter":172.2},{"id":"manga/2871/gokurakugai","title":"Gokurakugai","state":"reading","lastReadChapter":39.0},{"id":"manga/1708/one-piece","title":"One Piece","state":"reading","lastReadChapter":1200.0},{"id":"manga/1738/solo-leveling","title":"Solo Leveling","state":"reading","lastReadChapter":null},{"id":"manga/3701/solo-leveling-ragnarok","title":"Solo Leveling: Ragnarok","state":"reading","lastReadChapter":71.0},{"id":"manga/3708/wistoria-wand-and-sword","title":"Wistoria: Wand and Sword","state":"reading","lastReadChapter":null},{"id":"manga/1747/black-clover","title":"Black Clover","state":"completed","lastReadChapter":392.0},{"id":"manga/909/bleach","title":"Bleach","state":"completed","lastReadChapter":686.5},{"id":"manga/1798/boruto-naruto-next-generations","title":"Boruto: Naruto Next Generations","state":"completed","lastReadChapter":null},{"id":"manga/840/defense-devil","title":"Defense Devil","state":"completed","lastReadChapter":null},{"id":"manga/1803/fire-brigade-of-flames","title":"Fire Force","state":"completed","lastReadChapter":null},{"id":"manga/941/hagane-no-renkinjutsushi","title":"Fullmetal Alchemist","state":"completed","lastReadChapter":null},{"id":"manga/4949/jujutsu-kaisen","title":"Jujutsu Kaisen","state":"completed","lastReadChapter":null},{"id":"manga/4378/jujutsu-kaisen-modulo","title":"Jujutsu Kaisen Modulo","state":"completed","lastReadChapter":null},{"id":"manga/1818/kaiju-no-8","title":"Kaiju No. 8","state":"completed","lastReadChapter":null},{"id":"manga/3698/kaiju-no-8-b-side","title":"Kaiju No. 8: B-Side","state":"completed","lastReadChapter":null},{"id":"manga/1345/naruto","title":"Naruto","state":"completed","lastReadChapter":null},{"id":"manga/678/toukyou-ghoul","title":"Tokyo Ghoul","state":"completed","lastReadChapter":null},{"id":"manga/682/tokyo-ghoul-re","title":"Tokyo Ghoul:re","state":"completed","lastReadChapter":null},{"id":"manga/1684/tokyo-revengers","title":"Tokyo卍Revengers","state":"completed","lastReadChapter":null},{"id":"manga/1344/vagabond","title":"Vagabond","state":"completed","lastReadChapter":null},{"id":"manga/929/bakuman","title":"Bakuman.","state":"planned","lastReadChapter":null},{"id":"manga/3746/hell-s-paradise","title":"Hell's Paradise","state":"planned","lastReadChapter":null},{"id":"manga/3378/kagurabachi","title":"Kagurabachi","state":"planned","lastReadChapter":null},{"id":"manga/2127/sugarless","title":"Sugarless","state":"planned","lastReadChapter":null},{"id":"manga/3705/wind-breaker-1","title":"Wind Breaker (Manga)","state":"planned","lastReadChapter":null},{"id":"manga/3779/zom-100-bucket-list-of-the-dead","title":"Zom 100: Bucket List of the Dead","state":"planned","lastReadChapter":null}];
+
+function seedLibraryIfNeeded() {
+  if (S.get('seeded_v1')) return;
+  SEED_LIBRARY.forEach(s => {
+    if (state.library[s.id]) return; // non sovrascrivere scelte già fatte dall'utente
+    state.library[s.id] = {
+      state: s.state,
+      title: s.title,
+      cover: null, // riempito al primo openDetail (niente copertine inventate)
+      addedAt: Date.now(),
+      lastReadChapter: s.lastReadChapter,
+    };
+  });
+  S.set('library', state.library);
+  S.set('seeded_v1', true);
+}
+
+// ════════════════════════════════════════════════════════════════
+// UTILITIES
+// ════════════════════════════════════════════════════════════════
+
+function $(sel, root = document) { return root.querySelector(sel); }
+function $$(sel, root = document) { return [...root.querySelectorAll(sel)]; }
+
+function $el(tag, props = {}, children = []) {
+  const el = document.createElement(tag);
+  Object.entries(props).forEach(([k, v]) => {
+    if (k === 'class') el.className = v;
+    else if (k === 'style') el.style.cssText = v;
+    else if (k.startsWith('on')) el[k] = v;
+    else if (k === 'html') el.innerHTML = v;
+    else el.setAttribute(k, v);
+  });
+  (Array.isArray(children) ? children : [children]).forEach(c => {
+    if (c == null) return;
+    el.appendChild(typeof c === 'string' ? document.createTextNode(c) : c);
+  });
+  return el;
+}
+
+function escapeHTML(s) {
+  if (!s) return '';
+  return s.replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+}
+
+function todayKey() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+
+function timeSince(iso) {
+  if (!iso) return '';
+  const d = new Date(iso);
+  const diff = Date.now() - d.getTime();
+  const days = Math.floor(diff / 86400000);
+  if (days === 0) return 'oggi';
+  if (days === 1) return 'ieri';
+  if (days < 7) return `${days}g`;
+  if (days < 30) return `${Math.floor(days/7)}sett`;
+  return `${Math.floor(days/30)}mesi`;
+}
+
+// MangaWorld è già in italiano: niente oggetti multilingua come in MangaDex,
+// solo stringhe piatte.
+function pickTitle(t) {
+  return t || 'Senza titolo';
+}
+
+function pickDescription(d) {
+  return d || '';
+}
+
+function coverURL(manga) {
+  if (!manga || !manga.cover) return placeholderDataURI(pickTitle(manga?.title));
+  return `${API('/img')}?u=${encodeURIComponent(manga.cover)}`;
+}
+
+function authorName(manga) {
+  return manga?.author || '';
+}
+
+// Placeholder neutro in stile iOS (surface-2/secondaryLabel), non più la
+// vecchia palette vermiglio della PWA.
+function placeholderDataURI(title) {
+  const t = (title || '?').slice(0, 20);
+  const dark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const fill = dark ? '#2C2C2E' : '#E5E5EA';
+  const textFill = dark ? 'rgba(235,235,245,0.6)' : 'rgba(60,60,67,0.6)';
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 400"><rect width="300" height="400" fill="${fill}"/><text x="150" y="200" font-family="-apple-system, sans-serif" font-size="14" fill="${textFill}" text-anchor="middle">${escapeHTML(t)}</text></svg>`;
+  return 'data:image/svg+xml;utf8,' + encodeURIComponent(svg);
+}
+
+// Aidoku non ha uno sfondo "mood lighting" legato alla cover: funzione
+// tenuta come no-op solo perché richiamata da altri punti del codice.
+async function setDynamicBg(coverUrl) {}
+
+// Haptic discreto (Vibration API)
+function haptic(pattern = 8) {
+  if (navigator.vibrate) navigator.vibrate(pattern);
+}
+
+// Toast
+let toastTimer = null;
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => el.classList.remove('show'), 2400);
+}
+
+// ════════════════════════════════════════════════════════════════
+// API
+// ════════════════════════════════════════════════════════════════
+
+async function api(path) {
+  const r = await fetch(API(path));
+  if (!r.ok) throw new Error(`API ${r.status}`);
+  return r.json();
+}
+
+// ── Endpoint del worker MangaWorld (vedi webapp/worker/mangaworld-proxy.js) ──
+const MW = {
+  search(q) { return `/api/search?q=${encodeURIComponent(q)}`; },
+  manga(path) { return `/api/manga?path=${encodeURIComponent(path)}`; },
+  chapter(path) { return `/api/chapter?path=${encodeURIComponent(path)}`; },
+};
+
+// ════════════════════════════════════════════════════════════════
+// NAVIGATION
+// ════════════════════════════════════════════════════════════════
+
+function showScreen(id) {
+  $$('.screen').forEach(s => s.classList.remove('active'));
+  $(`#screen-${id}`)?.classList.add('active');
+  state.currentScreen = id;
+
+  // Bottom nav visibility
+  const navVisible = ['library', 'search', 'history', 'settings'].includes(id);
+  $('#bottom-nav').style.display = navVisible ? 'flex' : 'none';
+
+  // Update nav active
+  $$('.nav-item').forEach(b => b.classList.toggle('active', b.dataset.screen === id));
+
+  window.scrollTo(0, 0);
+}
+
+function bindNav() {
+  $$('.nav-item').forEach(b => {
+    b.addEventListener('click', () => {
+      const target = b.dataset.screen;
+      haptic(6);
+      if (state.currentScreen === target) {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        return;
+      }
+      showScreen(target);
+      if (target === 'library') renderLibrary();
+      if (target === 'history') renderHistory();
+      if (target === 'settings') renderSettings();
+      if (target === 'search') loadSearchDefault();
+    });
+  });
+}
+
+function coverCardEl(manga, mode = 'card') {
+  const t = pickTitle(manga.title);
+  const url = coverURL(manga);
+  const card = $el('div', { class: 'cover-card', onclick: () => openDetail(manga.id) });
+  const img = $el('img', { class: 'cover-img', src: url, alt: t, loading: 'lazy' });
+  img.onerror = () => img.src = placeholderDataURI(t);
+  card.appendChild(img);
+  card.appendChild($el('div', { class: 'cover-title' }, t));
+  if (manga.status) card.appendChild($el('div', { class: 'cover-meta' }, manga.status.toUpperCase()));
+  return card;
+}
+
+function skeletonCovers(container, count) {
+  container.innerHTML = '';
+  for (let i = 0; i < count; i++) {
+    const sk = $el('div', { class: 'cover-card' });
+    sk.appendChild($el('div', { class: 'cover-img skeleton' }));
+    sk.appendChild($el('div', { class: 'cover-title skeleton', style: 'height: 14px; margin-top: var(--s-2)' }));
+    container.appendChild(sk);
+  }
+}
+
+// Niente più "scoperta per tag" alla MangaDex: qui la home mostra la TUA
+// libreria già curata (31 titoli), non un feed da esplorare. Zero chiamate
+// di rete per questa parte, tutto da localStorage.
+function libraryRail(container, filterFn, emptyMsg) {
+  const lib = state.library;
+  const items = Object.keys(lib).map(id => ({ id, ...lib[id] })).filter(filterFn);
+  container.innerHTML = '';
+  if (!items.length) {
+    container.innerHTML = `<div class="empty-text" style="padding: var(--s-3) 0">${emptyMsg}</div>`;
+    return;
+  }
+  items.slice(0, 20).forEach(item => {
+    container.appendChild(coverCardEl({ id: item.id, title: item.title, cover: item.cover, status: null }));
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// CERCA (Browse + Search unificate)
+// ════════════════════════════════════════════════════════════════
+
+const searchState = { debounce: null, lastQuery: '' };
+
+function triggerSearch() {
+  clearTimeout(searchState.debounce);
+  const q = $('#search-input').value.trim();
+  searchState.debounce = setTimeout(() => doSearch(q), 280);
+}
+
+async function doSearch(query) {
+  if (!query) {
+    $('#search-default').style.display = 'block';
+    $('#search-grid').innerHTML = '';
+    $('#search-count').style.display = 'none';
+    return;
+  }
+  $('#search-default').style.display = 'none';
+  $('#search-count').style.display = 'block';
+  $('#search-count').textContent = 'CARICAMENTO…';
+
+  if (state.searchAbort) state.searchAbort.abort();
+  const ctrl = new AbortController();
+  state.searchAbort = ctrl;
+
+  const grid = $('#search-grid');
+  grid.innerHTML = '';
+  for (let i = 0; i < 9; i++) {
+    grid.appendChild($el('div', { class: 'cover-card' }, [
+      $el('div', { class: 'cover-img skeleton' })
+    ]));
+  }
+
+  try {
+    const r = await fetch(API(MW.search(query)), { signal: ctrl.signal });
+    if (!r.ok) throw new Error(`API ${r.status}`);
+    const data = await r.json();
+    grid.innerHTML = '';
+    if (!data.results || !data.results.length) {
+      $('#search-count').textContent = 'NESSUN RISULTATO';
+      grid.appendChild($el('div', { class: 'empty', style: 'grid-column: 1/-1' }, [
+        $el('div', { class: 'empty-title' }, 'Niente da queste parti'),
+        $el('div', { class: 'empty-text' }, 'Prova con un altro titolo.')
+      ]));
+      return;
+    }
+    $('#search-count').textContent = `${data.results.length} RISULTAT${data.results.length === 1 ? 'O' : 'I'}`;
+    data.results.forEach(m => grid.appendChild(coverCardEl(m)));
+  } catch (e) {
+    if (e.name !== 'AbortError') {
+      $('#search-count').textContent = 'ERRORE';
+      grid.innerHTML = '<div class="empty-text" style="padding: var(--s-3) 0; grid-column: 1/-1">Impossibile contattare MangaWorld. Riprova fra un attimo.</div>';
+    }
+  }
+}
+
+// Niente più "tendenze/all-time" alla MangaDex: lo stato di default della
+// ricerca mostra la libreria, zero chiamate di rete.
+async function loadSearchDefault() {
+  const tw = $('#trending-week');
+  if (tw) libraryRail(tw, x => true, 'La tua libreria è vuota. Cerca un titolo qui sopra.');
+}
+
+
+// ════════════════════════════════════════════════════════════════
+// LIBRERIA
+// ════════════════════════════════════════════════════════════════
+
+// Le "categorie" qui sono i 5 stati della libreria (Aidoku le chiama
+// "categories" davvero, vedi Settings/Categories nel sorgente: un sistema
+// di cartelle configurabili — qui semplificato a quelle 5 fisse, che sono
+// già le categorie reali con cui i 31 titoli sono stati importati).
+let libTab = 'all';
+
+function renderLibrary() {
+  $$('#lib-segmented button').forEach(b => b.classList.toggle('sel', b.dataset.tab === libTab));
+  const c = $('#lib-content');
+  c.innerHTML = '';
+
+  const lib = state.library;
+  const ids = Object.keys(lib);
+
+  let items = ids.map(id => ({ id, ...lib[id] }));
+  if (libTab !== 'all') items = items.filter(x => x.state === libTab);
+
+  if (!items.length) {
+    c.appendChild($el('div', { class: 'empty' }, [
+      $el('div', { class: 'empty-title' }, 'Vuota'),
+      $el('div', { class: 'empty-text' }, 'I manga che salvi da Cerca appariranno qui.')
+    ]));
+    return;
+  }
+
+  const grid = $el('div', { class: 'lib-grid' });
+  items.forEach(item => {
+    const card = $el('div', { class: 'lib-item', onclick: () => openDetail(item.id) });
+    const url = item.cover || placeholderDataURI(item.title);
+    const img = $el('img', { class: 'lib-cover', src: url, alt: item.title, loading: 'lazy' });
+    img.onerror = () => img.src = placeholderDataURI(item.title);
+    card.appendChild(img);
+    card.appendChild($el('div', { class: 'lib-state-dot ' + item.state }));
+    card.appendChild($el('div', { class: 'lib-title' }, item.title || '—'));
+    grid.appendChild(card);
+  });
+  c.appendChild(grid);
+}
+
+function bindLibrarySegmented() {
+  $$('#lib-segmented button').forEach(b => {
+    b.addEventListener('click', () => {
+      libTab = b.dataset.tab;
+      haptic(4);
+      renderLibrary();
+    });
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// DETTAGLIO MANGA
+// ════════════════════════════════════════════════════════════════
+
+async function openDetail(mangaId) {
+  showScreen('detail');
+  const content = $('#detail-content');
+  content.innerHTML = '<div class="empty"><div class="empty-text">Caricamento…</div></div>';
+  $('#detail-bg-img').src = '';
+
+  try {
+    // Il worker MangaWorld restituisce in un colpo solo dati + capitoli:
+    // niente seconda chiamata "feed" separata come con MangaDex.
+    const m = await api(MW.manga(mangaId));
+    state.currentManga = m;
+
+    // Riempie la copertina reale nella libreria pre-caricata al primo
+    // accesso (seedLibraryIfNeeded la lascia a null di proposito).
+    if (state.library[mangaId] && !state.library[mangaId].cover && m.cover) {
+      state.library[mangaId].cover = coverURL(m);
+      S.set('library', state.library);
+    }
+
+    renderMangaDetail(m);
+
+    // Capitoli già dedupati/canonici (un solo gruppo scan per fonte, niente
+    // varianti multiple come su MangaDex): il sito li elenca dal più
+    // recente, li ordiniamo qui in modo crescente per numero.
+    const chapters = [...(m.chapters || [])];
+    chapters.sort((a, b) => (a.number ?? 0) - (b.number ?? 0));
+    state.currentChapters = chapters;
+    renderChapters('asc');
+
+    // Se il titolo non è ancora in libreria, lo aggiungiamo come "da
+    // leggere" così compare subito (coerente con i 31 titoli pre-caricati).
+  } catch (e) {
+    content.innerHTML = '<div class="empty"><div class="empty-title">Errore</div><div class="empty-text">Impossibile caricare questo manga da MangaWorld. Riprova fra un attimo.</div></div>';
+  }
+}
+
+function renderMangaDetail(m) {
+  const title = pickTitle(m.title);
+  const desc = pickDescription(m.description);
+  const author = authorName(m);
+  const url = coverURL(m);
+  const status = (m.status || '').toUpperCase();
+  const year = m.year || '';
+  const demographic = '';
+
+  $('#detail-bg-img').src = url;
+  setDynamicBg(url);
+
+  const tags = (m.genres || []).slice(0, 8);
+
+  const inLib = !!state.library[m.id];
+  const libState = state.library[m.id]?.state;
+
+  const content = $('#detail-content');
+  content.innerHTML = '';
+
+  const hero = $el('div', { class: 'detail-hero' });
+  const cov = $el('img', { class: 'detail-cover', src: url, alt: title });
+  cov.onerror = () => cov.src = placeholderDataURI(title);
+  hero.appendChild(cov);
+  const info = $el('div', { class: 'detail-info' });
+  info.appendChild($el('div', { class: 'detail-eyebrow' }, [status, year, demographic].filter(Boolean).join(' · ')));
+  info.appendChild($el('h1', {}, title));
+  if (author) info.appendChild($el('div', { class: 'detail-author' }, author));
+  hero.appendChild(info);
+  content.appendChild(hero);
+
+  // Actions
+  const actions = $el('div', { class: 'detail-actions' });
+  const readBtn = $el('button', { class: 'btn-primary', onclick: () => startReading(m.id) }, 'Leggi');
+  const saveBtn = $el('button', { class: 'btn-secondary', onclick: () => openSaveSheet(m) }, [
+    inLib
+      ? document.createRange().createContextualFragment('<svg viewBox="0 0 24 24"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>').firstChild
+      : document.createRange().createContextualFragment('<svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke-linecap="round" stroke-linejoin="round"/></svg>').firstChild,
+    inLib ? (libState === 'reading' ? 'In lettura' : libState === 'planned' ? 'Salvato' : libState === 'completed' ? 'Completo' : libState === 'paused' ? 'In pausa' : 'Salvato') : 'Salva'
+  ]);
+  actions.appendChild(readBtn);
+  actions.appendChild(saveBtn);
+  content.appendChild(actions);
+
+  // Promemoria capitolo dichiarato (dalla migrazione, non un "letto" vero:
+  // l'utente lo conferma a mano con "Segna come letto" sui capitoli sotto)
+  const knownCh = state.library[m.id]?.lastReadChapter;
+  if (knownCh != null) {
+    content.appendChild($el('div', { class: 'empty-text', style: 'padding: 0 0 var(--s-3)' },
+      `Dichiarato: eri arrivato al capitolo ${knownCh} (non ancora segnato come letto qui — apri quel capitolo per iniziare da lì).`));
+  }
+
+  // Tags
+  if (tags.length) {
+    const tagWrap = $el('div', { class: 'detail-tags' });
+    tags.forEach(t => tagWrap.appendChild($el('div', { class: 'tag' }, t)));
+    content.appendChild(tagWrap);
+  }
+
+  // Description
+  if (desc) {
+    const descEl = $el('p', { class: 'detail-desc collapsed' }, desc);
+    content.appendChild(descEl);
+    if (desc.length > 250) {
+      const toggle = $el('button', { class: 'detail-desc-toggle', onclick: (e) => {
+        descEl.classList.toggle('collapsed');
+        e.target.textContent = descEl.classList.contains('collapsed') ? 'Continua a leggere' : 'Mostra meno';
+      } }, 'Continua a leggere');
+      content.appendChild(toggle);
+    }
+  }
+
+  // Chapters header
+  const chHeader = $el('div', { class: 'detail-chapters-header' });
+  chHeader.appendChild($el('h2', {}, 'Capitoli'));
+  const orderToggle = $el('button', { class: 'order-toggle' }, '↑ ASC');
+  let chOrder = 'asc';
+  orderToggle.onclick = () => {
+    chOrder = chOrder === 'asc' ? 'desc' : 'asc';
+    orderToggle.textContent = chOrder === 'asc' ? '↑ ASC' : '↓ DESC';
+    renderChapters(chOrder);
+  };
+  chHeader.appendChild(orderToggle);
+  content.appendChild(chHeader);
+
+  const chList = $el('div', { id: 'chapter-list' });
+  chList.appendChild($el('div', { class: 'empty-text', style: 'padding: var(--s-3) 0' }, 'Caricamento capitoli…'));
+  content.appendChild(chList);
+}
+
+// Il caricamento capitoli ora avviene dentro openDetail() (il worker li
+// restituisce insieme ai dati del manga, un solo fetch).
+
+function renderChapters(order = 'asc') {
+  const list = $('#chapter-list');
+  if (!list) return;
+  list.innerHTML = '';
+  const chs = order === 'asc' ? state.currentChapters : [...state.currentChapters].reverse();
+  if (!chs.length) {
+    list.appendChild($el('div', { class: 'empty-text', style: 'padding: var(--s-3) 0' }, 'Nessun capitolo trovato su MangaWorld.'));
+    return;
+  }
+  const readSet = new Set(state.readChapters[state.currentManga.id] || []);
+  chs.forEach((ch, idx) => {
+    const realIdx = order === 'asc' ? idx : state.currentChapters.length - 1 - idx;
+    const isRead = readSet.has(ch.id);
+    const row = $el('div', { class: 'chapter-row' + (isRead ? ' read' : ''), onclick: () => openChapter(realIdx) });
+    row.appendChild($el('div', { class: 'ch-num mono' }, `CAP. ${ch.number ?? '?'}`));
+    const info = $el('div', { class: 'ch-info' });
+    info.appendChild($el('div', { class: 'ch-title' }, ch.name || `Capitolo ${ch.number ?? ''}`));
+    if (ch.date) info.appendChild($el('div', { class: 'ch-meta' }, ch.date.toUpperCase()));
+    row.appendChild(info);
+    if (isRead) {
+      const check = document.createRange().createContextualFragment('<svg class="ch-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+      row.appendChild(check.firstChild);
+    }
+    list.appendChild(row);
+  });
+}
+
+function startReading(mangaId) {
+  // Trova il primo capitolo non letto, oppure il primo
+  const readSet = new Set(state.readChapters[mangaId] || []);
+  let idx = state.currentChapters.findIndex(ch => !readSet.has(ch.id));
+  if (idx < 0) idx = 0;
+  openChapter(idx);
+}
+
+
+// ════════════════════════════════════════════════════════════════
+// READER
+// ════════════════════════════════════════════════════════════════
+
+let readerUIVisible = false;
+let readerHideTimer = null;
+let currentPages = [];
+
+async function openChapter(idx) {
+  if (idx < 0 || idx >= state.currentChapters.length) return;
+  state.currentChapterIdx = idx;
+  const ch = state.currentChapters[idx];
+  if (!ch) return;
+
+  showScreen('reader');
+  haptic(8);
+
+  const pagesEl = $('#reader-pages');
+  pagesEl.innerHTML = '';
+  pagesEl.appendChild($el('div', { class: 'empty', style: 'color:var(--text-2); padding-top: 40vh' }, [
+    $el('div', { class: 'empty-text' }, 'Caricamento pagine…')
+  ]));
+
+  // Reader mode
+  applyReaderMode();
+  updateReaderTitle();
+
+  // Fetch pagine. La lettura si segna "letta" SOLO dopo che le pagine sono
+  // arrivate davvero (prima c'era un bug: si segnava letto anche se il
+  // caricamento falliva — vedi CLAUDE.md, bug ereditato dalla PWA originale).
+  try {
+    const data = await api(MW.chapter(ch.id));
+    currentPages = (data.pages || []).map(p => WORKER_URL + p);
+    if (!currentPages.length) throw new Error('capitolo senza pagine');
+    renderReaderPages();
+    setupReaderUI();
+    showReaderUI();
+
+    if (state.currentManga) {
+      trackHistory(state.currentManga, ch);
+      markRead(state.currentManga.id, ch.id);
+    }
+  } catch (e) {
+    pagesEl.innerHTML = '';
+    pagesEl.appendChild($el('div', { class: 'empty', style: 'padding-top: 30vh' }, [
+      $el('div', { class: 'empty-title' }, 'Capitolo non disponibile'),
+      $el('div', { class: 'empty-text' }, 'Le pagine non sono raggiungibili. Riprova fra un attimo.')
+    ]));
+    showReaderUI();
+  }
+}
+
+function renderReaderPages() {
+  const pagesEl = $('#reader-pages');
+  pagesEl.innerHTML = '';
+  currentPages.forEach((url, i) => {
+    const wrap = $el('div', { class: 'reader-page-wrap', 'data-page': i });
+    const img = $el('img', {
+      class: 'reader-page-img',
+      src: url,
+      alt: `Pagina ${i + 1}`,
+      loading: i < 3 ? 'eager' : 'lazy',
+      decoding: 'async'
+    });
+    img.onerror = () => { img.style.background = 'var(--surface-2)'; img.style.minHeight = '60vh'; };
+    wrap.appendChild(img);
+    pagesEl.appendChild(wrap);
+  });
+  $('#reader-page-tot').textContent = currentPages.length;
+  $('#reader-page-now').textContent = 1;
+  updateReaderSlider(0);
+}
+
+function applyReaderMode() {
+  const pagesEl = $('#reader-pages');
+  pagesEl.classList.remove('h-mode', 'rtl', 'webtoon');
+  if (state.prefs.mode === 'horizontal') {
+    pagesEl.classList.add('h-mode');
+    if (state.prefs.rtl) pagesEl.classList.add('rtl');
+  } else if (state.prefs.mode === 'webtoon') {
+    pagesEl.classList.add('webtoon');
+  }
+}
+
+function updateReaderTitle() {
+  const ch = state.currentChapters[state.currentChapterIdx];
+  const mangaTitle = state.currentManga ? pickTitle(state.currentManga.title) : '';
+  $('#reader-ch-title').textContent = mangaTitle;
+  $('#reader-ch-sub').textContent = `CAP. ${ch?.number ?? '?'}`;
+  $('#reader-prev-ch').disabled = state.currentChapterIdx === 0;
+  $('#reader-next-ch').disabled = state.currentChapterIdx >= state.currentChapters.length - 1;
+}
+
+function setupReaderUI() {
+  // Tap zones
+  $('#tap-left').onclick = () => {
+    const pagesEl = $('#reader-pages');
+    if (state.prefs.mode === 'horizontal') {
+      pagesEl.scrollBy({ left: -pagesEl.clientWidth, behavior: 'smooth' });
+    } else {
+      pagesEl.scrollBy({ top: -pagesEl.clientHeight * 0.9, behavior: 'smooth' });
+    }
+  };
+  $('#tap-right').onclick = () => {
+    const pagesEl = $('#reader-pages');
+    if (state.prefs.mode === 'horizontal') {
+      pagesEl.scrollBy({ left: pagesEl.clientWidth, behavior: 'smooth' });
+    } else {
+      pagesEl.scrollBy({ top: pagesEl.clientHeight * 0.9, behavior: 'smooth' });
+    }
+  };
+  $('#tap-center').onclick = toggleReaderUI;
+
+  $('#reader-back').onclick = () => {
+    showScreen('detail');
+    if (state.currentManga) renderChapters('asc');
+  };
+  $('#reader-settings-btn').onclick = openReaderSettingsSheet;
+  $('#reader-prev-ch').onclick = () => openChapter(state.currentChapterIdx - 1);
+  $('#reader-next-ch').onclick = () => openChapter(state.currentChapterIdx + 1);
+
+  // Scroll listener per aggiornare progresso
+  $('#reader-pages').addEventListener('scroll', onReaderScroll, { passive: true });
+}
+
+function onReaderScroll() {
+  const pagesEl = $('#reader-pages');
+  let pageNum = 1;
+  let progress = 0;
+
+  if (state.prefs.mode === 'horizontal') {
+    const w = pagesEl.clientWidth;
+    pageNum = Math.round(Math.abs(pagesEl.scrollLeft) / w) + 1;
+    progress = (Math.abs(pagesEl.scrollLeft) + w) / (currentPages.length * w);
+  } else {
+    // Trova la pagina più visibile
+    const wraps = pagesEl.querySelectorAll('.reader-page-wrap');
+    const viewportTop = pagesEl.scrollTop;
+    const viewportH = pagesEl.clientHeight;
+    let bestIdx = 0;
+    let bestVisible = 0;
+    wraps.forEach((w, i) => {
+      const top = w.offsetTop;
+      const bot = top + w.offsetHeight;
+      const visible = Math.max(0, Math.min(bot, viewportTop + viewportH) - Math.max(top, viewportTop));
+      if (visible > bestVisible) { bestVisible = visible; bestIdx = i; }
+    });
+    pageNum = bestIdx + 1;
+    progress = (pagesEl.scrollTop + viewportH) / pagesEl.scrollHeight;
+  }
+
+  $('#reader-page-now').textContent = pageNum;
+  updateReaderSlider(progress);
+}
+
+function updateReaderSlider(progress) {
+  const pct = Math.max(0, Math.min(100, progress * 100));
+  $('#reader-slider-fill').style.width = pct + '%';
+  $('#reader-slider-thumb').style.left = pct + '%';
+}
+
+function showReaderUI() {
+  readerUIVisible = true;
+  $('#reader-toolbar-top').classList.remove('hidden');
+  $('#reader-toolbar-bottom').classList.remove('hidden');
+  clearTimeout(readerHideTimer);
+  readerHideTimer = setTimeout(hideReaderUI, 3500);
+}
+function hideReaderUI() {
+  readerUIVisible = false;
+  $('#reader-toolbar-top').classList.add('hidden');
+  $('#reader-toolbar-bottom').classList.add('hidden');
+}
+function toggleReaderUI() {
+  if (readerUIVisible) hideReaderUI(); else showReaderUI();
+}
+
+// ════════════════════════════════════════════════════════════════
+// HISTORY & TRACKING
+// ════════════════════════════════════════════════════════════════
+
+function trackHistory(manga, chapter) {
+  const id = manga.id;
+  const entry = {
+    mangaId: id,
+    title: pickTitle(manga.title),
+    cover: coverURL(manga),
+    lastChapter: chapter.number ?? chapter.name ?? '?',
+    lastReadAt: new Date().toISOString(),
+  };
+  state.history = [entry, ...state.history.filter(h => h.mangaId !== id)].slice(0, 50);
+  S.set('history', state.history);
+
+  // Auto-mark "in lettura" se non è già completed o paused
+  if (!state.library[id] || state.library[id].state === 'planned') {
+    state.library[id] = {
+      ...(state.library[id] || {}),
+      state: 'reading',
+      title: entry.title,
+      cover: entry.cover,
+      addedAt: state.library[id]?.addedAt || Date.now(),
+    };
+    S.set('library', state.library);
+  }
+}
+
+function markRead(mangaId, chapterId) {
+  if (!state.readChapters[mangaId]) state.readChapters[mangaId] = [];
+  if (!state.readChapters[mangaId].includes(chapterId)) {
+    state.readChapters[mangaId].push(chapterId);
+    S.set('read', state.readChapters);
+  }
+}
+
+// ════════════════════════════════════════════════════════════════
+// BOTTOM SHEETS
+// ════════════════════════════════════════════════════════════════
+
+function openSheet(content) {
+  $('#sheet-content').innerHTML = '';
+  if (typeof content === 'string') {
+    $('#sheet-content').innerHTML = content;
+  } else {
+    $('#sheet-content').appendChild(content);
+  }
+  $('#sheet').classList.add('open');
+  $('#sheet-backdrop').classList.add('open');
+  haptic(6);
+}
+function closeSheet() {
+  $('#sheet').classList.remove('open');
+  $('#sheet-backdrop').classList.remove('open');
+}
+
+function openSaveSheet(manga) {
+  const id = manga.id;
+  const current = state.library[id]?.state || null;
+  const wrap = $el('div');
+  wrap.appendChild($el('div', { class: 'sheet-title' }, 'Aggiungi alla libreria'));
+
+  const states = [
+    { key: 'reading', label: 'In lettura', sub: 'Sto leggendo adesso' },
+    { key: 'planned', label: 'Da leggere', sub: 'Salvato per dopo' },
+    { key: 'completed', label: 'Completato', sub: 'Letto fino in fondo' },
+    { key: 'paused', label: 'In pausa', sub: 'Lo riprendo più avanti' },
+    { key: 'dropped', label: 'Abbandonato', sub: 'Non lo finirò' },
+  ];
+
+  states.forEach(s => {
+    const row = $el('div', { class: 'sheet-row', onclick: () => {
+      state.library[id] = {
+        state: s.key,
+        title: pickTitle(manga.title),
+        cover: coverURL(manga),
+        addedAt: state.library[id]?.addedAt || Date.now(),
+      };
+      S.set('library', state.library);
+      haptic(10);
+      toast(`Aggiunto a "${s.label}"`);
+      closeSheet();
+      openDetail(id); // refresh
+    } });
+    const left = $el('div');
+    left.appendChild($el('div', { class: 'row-label' }, s.label));
+    left.appendChild($el('div', { class: 'row-sub' }, s.sub.toUpperCase()));
+    row.appendChild(left);
+    if (current === s.key) {
+      row.appendChild(document.createRange().createContextualFragment('<svg class="row-icon" viewBox="0 0 24 24" stroke="var(--accent)"><path d="M20 6L9 17l-5-5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"/></svg>').firstChild);
+    }
+    wrap.appendChild(row);
+  });
+
+  if (current) {
+    const removeBtn = $el('button', {
+      class: 'btn-ghost',
+      style: 'margin-top: var(--s-3); color: var(--danger)',
+      onclick: () => {
+        delete state.library[id];
+        S.set('library', state.library);
+        haptic(12);
+        toast('Rimosso dalla libreria');
+        closeSheet();
+        openDetail(id);
+      }
+    }, 'Rimuovi dalla libreria');
+    wrap.appendChild(removeBtn);
+  }
+
+  openSheet(wrap);
+}
+
+function openReaderSettingsSheet() {
+  const wrap = $el('div');
+  wrap.appendChild($el('div', { class: 'sheet-title' }, 'Lettura'));
+
+  // Modalità
+  wrap.appendChild($el('div', { class: 'list-section-title', style: 'padding: 0 0 var(--s-2)' }, 'Modalità'));
+  const modes = [
+    { key: 'vertical', label: 'Verticale', icon: '<svg viewBox="0 0 24 24"><rect x="6" y="3" width="12" height="18" rx="1.5"/></svg>' },
+    { key: 'horizontal', label: 'Orizzontale', icon: '<svg viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="1.5"/></svg>' },
+    { key: 'webtoon', label: 'Webtoon', icon: '<svg viewBox="0 0 24 24"><path d="M6 3v18M18 3v18M3 8h18M3 16h18" stroke-linecap="round"/></svg>' },
+  ];
+  const modeGrid = $el('div', { class: 'picker-grid' });
+  modes.forEach(m => {
+    const btn = $el('button', {
+      class: 'picker-btn' + (state.prefs.mode === m.key ? ' sel' : ''),
+      onclick: () => {
+        state.prefs.mode = m.key;
+        S.set('prefs', state.prefs);
+        applyReaderMode();
+        haptic(6);
+        closeSheet();
+      },
+      html: m.icon + ' ' + m.label
+    });
+    modeGrid.appendChild(btn);
+  });
+  wrap.appendChild(modeGrid);
+
+  // Direzione (solo per horizontal)
+  wrap.appendChild($el('div', { class: 'list-section-title', style: 'padding: var(--s-3) 0 var(--s-2)' }, 'Direzione (orizzontale)'));
+  const dirGrid = $el('div', { class: 'picker-grid' });
+  [
+    { key: true, label: 'Destra → Sinistra', sub: 'Manga JP' },
+    { key: false, label: 'Sinistra → Destra', sub: 'Occidentale' },
+  ].forEach(d => {
+    const btn = $el('button', {
+      class: 'picker-btn' + (state.prefs.rtl === d.key ? ' sel' : ''),
+      onclick: () => {
+        state.prefs.rtl = d.key;
+        S.set('prefs', state.prefs);
+        applyReaderMode();
+        haptic(6);
+        closeSheet();
+      },
+      html: d.label
+    });
+    dirGrid.appendChild(btn);
+  });
+  wrap.appendChild(dirGrid);
+
+  openSheet(wrap);
+}
+
+// ════════════════════════════════════════════════════════════════
+// PROFILE
+// ════════════════════════════════════════════════════════════════
+
+function renderSettings() {
+  $('#pref-rtl-sub').textContent = state.prefs.rtl ? 'DESTRA → SINISTRA' : 'SINISTRA → DESTRA';
+  const modeNames = { vertical: 'PAGINA VERTICALE', horizontal: 'PAGINA ORIZZONTALE', webtoon: 'WEBTOON' };
+  $('#pref-mode-sub').textContent = modeNames[state.prefs.mode];
+}
+
+function bindSettings() {
+  $('#pref-rtl').onclick = () => {
+    state.prefs.rtl = !state.prefs.rtl;
+    S.set('prefs', state.prefs);
+    haptic(6);
+    renderSettings();
+  };
+  $('#pref-mode').onclick = () => {
+    const order = ['vertical', 'horizontal', 'webtoon'];
+    const next = order[(order.indexOf(state.prefs.mode) + 1) % 3];
+    state.prefs.mode = next;
+    S.set('prefs', state.prefs);
+    haptic(6);
+    renderSettings();
+  };
+  $('#data-export').onclick = () => {
+    const data = {
+      library: state.library,
+      history: state.history,
+      readChapters: state.readChapters,
+      prefs: state.prefs,
+      exportedAt: new Date().toISOString(),
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `libreria-otaku-${todayKey()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('Libreria esportata');
+  };
+  $('#data-reset').onclick = () => {
+    if (!confirm('Svuoti tutta la libreria?')) return;
+    state.library = {};
+    state.history = [];
+    state.readChapters = {};
+    S.set('library', {});
+    S.set('history', []);
+    S.set('read', {});
+    haptic(20);
+    toast('Libreria svuotata');
+    renderSettings();
+  };
+}
+
+// ════════════════════════════════════════════════════════════════
+// CRONOLOGIA
+// ════════════════════════════════════════════════════════════════
+
+function renderHistory() {
+  const list = $('#history-list');
+  list.innerHTML = '';
+  if (!state.history.length) {
+    list.appendChild($el('div', { class: 'empty' }, [
+      $el('div', { class: 'empty-title' }, 'Nessuna lettura'),
+      $el('div', { class: 'empty-text' }, 'I capitoli che apri appariranno qui in ordine cronologico.')
+    ]));
+    return;
+  }
+  state.history.forEach(h => {
+    const row = $el('div', { class: 'continue-row', onclick: () => openDetail(h.mangaId) });
+    const img = $el('img', { class: 'continue-cover', src: h.cover, alt: h.title, loading: 'lazy' });
+    img.onerror = () => img.src = placeholderDataURI(h.title);
+    row.appendChild(img);
+    const text = $el('div', { class: 'continue-text' });
+    text.appendChild($el('div', { class: 'continue-title' }, h.title));
+    text.appendChild($el('div', { class: 'continue-meta' }, `CAP. ${h.lastChapter ?? '—'} · ${timeSince(h.lastReadAt)}`));
+    row.appendChild(text);
+    row.innerHTML += '<svg class="chevron" viewBox="0 0 24 24"><path d="m9 18 6-6-6-6" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+    list.appendChild(row);
+  });
+}
+
+// ════════════════════════════════════════════════════════════════
+// DETAIL BACK BUTTON
+// ════════════════════════════════════════════════════════════════
+
+$('#detail-back').onclick = () => {
+  history.length > 1 ? history.back() : showScreen('library');
+};
+
+// ════════════════════════════════════════════════════════════════
+// SHEET BACKDROP CLICK
+// ════════════════════════════════════════════════════════════════
+
+$('#sheet-backdrop').onclick = closeSheet;
+
+// ════════════════════════════════════════════════════════════════
+// SEARCH INPUT
+// ════════════════════════════════════════════════════════════════
+
+$('#search-input').addEventListener('input', triggerSearch);
+
+// ════════════════════════════════════════════════════════════════
+// INIT
+// ════════════════════════════════════════════════════════════════
+
+function init() {
+  seedLibraryIfNeeded();
+  bindNav();
+  bindLibrarySegmented();
+  bindSettings();
+
+  // Come in Aidoku: si parte dalla Libreria, non da una home separata.
+  showScreen('library');
+  renderLibrary();
+  loadSearchDefault();
+}
+
+init();
+
+// ════════════════════════════════════════════════════════════════
+// SERVICE WORKER
+// ════════════════════════════════════════════════════════════════
+
+if ('serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('sw.js').catch(() => {});
+  });
+}
+
+</script>
+</body>
+</html>
